@@ -1,0 +1,666 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>百年世家 · 江上风云</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eee9dc;color:#263e39;font:15px/1.65 "Microsoft YaHei",sans-serif;--red:#a5402d;--ink:#174d46;--line:#d9cfb9;--paper:#fffdf5}main{max-width:1120px;margin:auto;padding:0 24px 50px}
+header{background:linear-gradient(#e7d9be,#faf1d9);overflow:hidden;position:relative;border-bottom:4px solid #b99962}header>div{position:relative;max-width:1072px;margin:auto;padding:36px 0 46px}svg{position:absolute;right:0;bottom:0;height:100%;width:100%}h1,h2,h3,b,strong,.serif{font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif}h1{font-size:clamp(36px,5vw,64px);letter-spacing:.13em;margin:0;line-height:1.4;color:#143e38}h2,h3{margin:0 0 13px}h2{font-size:25px}h3{font-size:19px}small,.muted{color:#716c5c;font-size:13px}small{display:block}em{font-style:normal;color:var(--red)}.seal{display:inline-block;font:16px/1.1 KaiTi,serif;letter-spacing:0;background:var(--red);color:#fff3d7;padding:4px;outline:1px solid var(--red);outline-offset:2px;vertical-align:middle;transform:rotate(-4deg)}
+section,.panel,dialog{border:1px solid #cfc3aa;background:var(--paper);box-shadow:0 6px 18px #47351509;padding:24px;border-radius:6px}section{margin-top:18px}.row,.between,nav,.meter{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.grid,.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.grid>div{min-width:0}
+button,input,select{font:inherit;border:1px solid #cbbfa5;border-radius:4px;background:#fcf8ed;padding:8px 14px;color:inherit;max-width:100%}button,select{cursor:pointer}button:hover:enabled,.selected{border-color:var(--ink);background:#e1eee5;color:#123c34;box-shadow:inset 0 0 0 1px var(--ink)}button:disabled{opacity:.48;cursor:default}.primary,button.primary:hover{background:var(--ink);color:white;border-color:var(--ink)}.red,button.red:hover{background:var(--red);color:white;border-color:var(--red)}.large{padding:12px 38px;font-size:18px;letter-spacing:3px}.option{text-align:left;padding:16px}.option b{font-size:19px}.meter{margin:14px 0}.meter button{padding:2px 10px}.meter b{width:24px;text-align:center}progress{flex:1;min-width:45px;width:70px;height:10px;accent-color:#327367}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;padding:16px 20px;background:#183e38;color:#fff5dd;border-radius:6px;margin-top:-20px;position:relative}.bar small{color:#dbc79d}.bar strong{font-size:22px}nav{margin-top:16px;gap:4px}nav button{flex:1;white-space:nowrap;border-color:transparent;background:none}.tile{padding:14px;border:1px solid var(--line);background:#f8f4e8;border-radius:5px}.tile button{margin-top:8px}.entry{padding:8px 0;border-bottom:1px dotted var(--line)}.entry em{margin-right:14px}.branch{text-align:center;position:relative;display:flex;flex-direction:column;align-items:center}.children{display:flex;position:relative;padding-top:16px}.children:before,.children>.branch:before{content:"";position:absolute;top:0;height:16px;border-left:1px solid #a58d62;left:50%}.children>.branch{padding:16px 6px 0}.children>.branch:after{content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid #a58d62}.children>.branch:first-child:after{left:50%}.children>.branch:last-child:after{right:50%}.node{white-space:nowrap}.dead{background:#e7e3d9;color:#726d62}.scroll{overflow:auto;max-height:510px}.tree{width:max-content;margin:auto;padding:10px}
+dialog{width:min(480px,94vw);color:inherit}dialog::backdrop{background:#0c2825aa}dialog button{margin:5px 0}.full{width:100%;text-align:left}#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#193c37;color:white;padding:10px 18px;pointer-events:none;z-index:5}#toast:empty{display:none}
+@media(max-width:1120px){header>div{padding-left:24px}}@media(max-width:720px){.bar{display:grid;grid-template-columns:repeat(3,1fr)}main{padding:0 12px 28px}header>div{padding:22px 16px 35px}header svg{width:150%;right:-20%}header small{width:max-content;background:#f8efdbcf}.grid{grid-template-columns:1fr}section,.panel{padding:15px}.option{padding:10px}.option b{font-size:17px}button,input,select{padding:8px 10px}.bar{gap:8px;padding:12px}.bar strong{font-size:18px}nav button{padding:7px 5px}.cards{grid-template-columns:1fr}.large{width:100%}.meter{margin:10px 0}}
+.playing{overflow:hidden;user-select:none;background:#f9f3e4;background-image:radial-gradient(#997c5110 .8px,transparent 1px),linear-gradient(#efe5ce,#fffaf0 55%,#e7e2d1);background-size:5px 5px,100% 100vh}
+.playing header{height:clamp(105px,19vh,200px);border:0;mask-image:linear-gradient(black 55%,transparent)}.playing header svg{height:100%;width:100%;right:0}.playing header>div{display:none}
+.playing main{position:fixed;inset:0;max-width:none;padding:0}
+#field{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}#field:active{cursor:grabbing}#map{position:absolute;left:50%;top:50%;width:max-content}
+.playing main svg,dialog svg{position:static;display:block;width:100%;height:auto;pointer-events:none}
+.playing main button,.playing main button:hover{border:0;box-shadow:none;background:none;padding:0;line-height:1.3;color:#284943;touch-action:manipulation;font-weight:bold}.playing main button:hover{filter:brightness(1.12)}.playing main button:active{scale:.96}
+.couple{display:flex;align-items:center;gap:8px}.couple b{font-size:23px;color:#a5402d}
+.children{padding-top:27px}.children>.branch{padding:27px 18px 0}.children:before,.children>.branch:before{height:27px;border-left:2px solid #b39b6b}.children>.branch:after{border-top:2px solid #b39b6b}
+.face{width:100px;position:relative;display:grid;justify-items:center;gap:2px}.face .portrait{width:82px!important;border:4px solid #fff9e9;border-radius:50%;box-shadow:0 0 0 1px #b89b62,0 5px 12px #422e1722}.face.picked .portrait{box-shadow:0 0 0 3px #23574c,0 0 0 6px #d8c59a,0 8px 16px #422e1722}.face strong{margin-top:7px;font-size:19px;background:#faf5e9;padding:0 4px}.face i,.face u{position:absolute;color:#fff8e8;padding:4px;border-radius:50%;font:700 13px sans-serif;background:#26564e;right:0;top:48px;border:2px solid #fff8e5;min-width:28px}.face u{top:-10px;right:68px;background:#a5402d;text-decoration:none;border-radius:3px;width:23px;font-family:KaiTi,serif}.face span{color:#517261;font-size:13px;border-top:1px solid #beaa7c;padding:2px 9px}.gone{filter:grayscale(1);opacity:.62}
+.wallet,.familyName,.tools,.hint{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.wallet{top:calc(15px + env(safe-area-inset-top));background:#143f39f5;border:1px solid #e0c28d;outline:2px solid #21463d;box-shadow:0 4px 12px #1a342a30}
+.playing main .pill,.playing main .pill:hover{padding:9px 22px;font-size:16px;color:#ffefd0;letter-spacing:1px}
+.wallet button+button{border-left:1px solid #bca978!important;border-radius:0}.pill small{display:inline;margin-left:13px;color:#dcce98}
+.familyName{top:calc(12% + env(safe-area-inset-top));flex-direction:column;gap:4px}
+.playing main .familyName button,.playing main .familyName button:hover{font:700 31px KaiTi,serif;letter-spacing:3px;color:#193f38;background:#fbf4dfeb;border:1px solid #b79c6c;border-radius:2px;padding:8px 20px;outline:3px solid #fff6e3}.familyName small{color:#4c5449;letter-spacing:2px;background:#faf4e6bc;padding:2px 8px}.familyName .seal{margin-left:-15px}
+aside{position:absolute;top:25%;display:grid;gap:26px;justify-items:center}.west{left:5%}.east{right:5%}.playing main .tool{display:grid;justify-items:center;font:700 18px KaiTi,serif;letter-spacing:1px;gap:6px}.playing main .tool svg{width:36px}aside .tool svg{box-sizing:content-box;padding:9px;background:#fff9eb;border:1px solid #bea775;border-radius:50%;box-shadow:0 3px 9px #5f441415}
+.playing main .date,.playing main .date:hover{width:70px;background:#fff9e9;border:1px solid #a5402d;color:#a5402d;border-radius:3px;font-size:23px;box-shadow:0 3px 9px #5f441415}.date b{display:block;background:#a5402d;color:white;font:700 18px serif;padding:4px}
+.tools{bottom:calc(115px + env(safe-area-inset-bottom));left:5%;transform:none;gap:8px}.tools input{width:100px;accent-color:#306457;padding:0}.playing main .tools button{font-size:16px;padding:5px;background:#fff8e8;border:1px solid #c8b994}.hint{bottom:calc(115px + env(safe-area-inset-bottom));font-size:14px;color:#755335;padding:3px 10px;background:#fff8e8db;pointer-events:none}
+nav{position:absolute;bottom:0;left:0;right:0;height:calc(84px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#153e37;border-top:3px double #d7b882;flex-wrap:nowrap;justify-content:center;gap:clamp(2px,3vw,42px)}
+nav .tool{flex:0 1 110px;position:relative;color:#eee1c1!important}nav .tool:nth-child(3){top:-10px}nav .tool:nth-child(3) svg{background:#a5402d;width:58px!important;padding:10px;outline:2px solid #b69355;border:2px solid #fff3da;border-radius:50%}
+dialog{max-height:88dvh;width:min(545px,95vw);padding:18px;outline:1px solid #b79c6c;outline-offset:-6px}.cap{background:var(--paper);position:sticky;top:-18px;z-index:3;padding:5px}.cap h2{margin:0}.profile{display:flex;gap:18px;align-items:center}.profile svg{width:83px}
+@media(max-width:820px){.hint{bottom:calc(133px + env(safe-area-inset-bottom));font-size:12px}.tools{bottom:calc(88px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}aside{gap:18px}.west{left:2%}.east{right:2%}.playing main .tool svg{width:25px}.playing main .tool{font-size:15px}.playing main .date{width:48px;font-size:19px}.date b{font-size:14px}.familyName{top:calc(12% + env(safe-area-inset-top))}.playing main .familyName button{font-size:23px;padding:6px 14px;max-width:280px;overflow:hidden}.familyName small{font-size:11px}nav{gap:1px;height:calc(68px + env(safe-area-inset-bottom))}nav .tool:nth-child(3) svg{width:46px!important}.playing main .pill{padding:9px 12px;font-size:14px}.pill small{margin-left:7px;font-size:12px}}
+@media(max-height:660px){.familyName{top:72px}aside{gap:8px}.hint{display:none}.playing main .tool svg{width:21px}nav{height:58px}.tools{bottom:72px}}
+@media(max-height:490px){.wallet{left:25%;scale:.8}.familyName{left:67%;top:12px}.familyName small{display:none}aside{top:6%;gap:2px}.tools{left:23%;bottom:74px}.tool span{font-size:12px}}
+
+
+
+.portrait{display:block;flex-shrink:0;width:114px;aspect-ratio:1;background-size:600% 600%;border-radius:50%;box-shadow:0 0 0 2px #c2a776;background-origin:padding-box;background-clip:padding-box}
+.preview{margin-top:18px}.preview .portrait{width:76px}.preview button{font-size:23px;padding:0 12px}.face .portrait{height:82px}.profile{padding:12px 0}.profile .portrait{width:min(28vw,132px)}
+
+.paths{display:flex;gap:5px;margin-bottom:12px}.paths button{flex:1;padding:8px 2px;font-size:14px}.paths button.selected{background:#174d46;color:#fff9e9}
+.talent input,.pool input{width:30%;text-align:center;padding:5px;font-variant-numeric:tabular-nums}.pool{margin-bottom:10px}.pool input{width:55%}.talent input:invalid,.pool input:invalid{border-color:#b9422a;background:#fff0eb}
+.talent progress{min-width:18px}.talent{gap:6px}.talent button{padding:5px 9px}
+.playing main .pill{overflow-wrap:anywhere;white-space:normal;max-width:55vw}.face span{max-width:110px;overflow-wrap:anywhere}
+.atlas0{background-image:url(atlas0.png)}
+.atlas1{background-image:url(atlas1.png)}
+.atlas2{background-image:url(atlas2.png)}
+.atlas3{background-image:url(atlas3.png)}</style>
+<header><svg viewBox="0 0 1400 240" preserveAspectRatio="xMidYMax slice" id="land"></svg><div><h1>百年世家<span class="seal">家<br>谱</span></h1><small style="letter-spacing:4px">江流不息　薪火相传</small></div></header>
+<main id="app"></main><dialog id="modal"></dialog><input type="file" hidden id="file" accept=".json"><div id="toast" role="status"></div>
+<script>const eras=[
+[1860,'舟楫商路','厘金征收 · 水运兴盛',.04,1,0],
+[1880,'蒸汽初鸣','机器织造 · 工坊增产',.06,1.15,0],
+[1905,'新学兴起','学堂普及 · 学费减免',.07,1.24,1],
+[1930,'动荡岁月','战时征税 · 商路受阻',.18,.8,1],
+[1950,'电气时代','电网扩建 · 基础教育',.12,1.35,2],
+[1980,'开放港市','出口扶持 · 贸易繁荣',.09,1.6,2],
+[2000,'网络社会','宽带普及 · 高等教育',.15,1.76,3],
+[2030,'智能工业','自动生产 · 累进征税',.2,2,3],
+[2070,'循环经济','清洁能源 · 公共教育',.16,2.1,4]]
+const cities=['青溪乡','临江府','海津港'], cycles=['萧条','平稳','繁荣']
+const era=()=>eras.filter(e=>e[0]<=s.year).at(-1)
+function world(){
+ let prev=era();s.year++
+ if(prev!==era())log('时代更迭 · '+era()[1]+'，'+era()[2])
+ if(rand()<.42)s.cycle=pick([0,1,1,2].filter(x=>x!==s.cycle))
+ s.pop=s.pop.map((p,i)=>Math.round(p*(1+(s.cycle-1)*.012+(i-1)*.005+(.003*(rand()-.5)))))
+}
+let s
+function rand(){s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0;return s.seed/4294967296}
+const pick=a=>a[Math.floor(rand()*a.length)], cap=(x,m=100)=>Math.max(0,Math.min(x,m)),round=Math.round
+function log(t){s.logs.unshift([s.year,t]);s.logs.length=Math.min(500,s.logs.length)}
+const backgrounds=[['佃农之家',70,0,2,'体魄 +2'],['书香门第',110,1,0,'学识 +2'],['行商世家',240,3,1,'经商 +1'],['匠人之家',145,2,2,'才艺 +2']]
+const attrs=['体魄','学识','才艺','经商'],names='安之 云岫 怀瑾 望舒 明远 知秋 江月 清禾 景行 若水 砚舟 星河 长宁 书白 南乔 映雪 和光 见山 初晴 怀川 闻溪 飞鸿 海棠 归帆 沐阳 竹青 时雨 松年 棠音 疏影'.split(' ')
+function start(name,sex,b,a,seed){
+ s={v:1,year:1860,seed,city:0,cycle:1,pop:[32,54,76],head:0,people:[],logs:[],cash:backgrounds[b][1],assets:[0,0,0],sector:0,mode:1,rep:5,actions:3,queue:[],recent:[],event:null,heir:null,end:false,peak:0,origin:b}
+ a=[...a];a[backgrounds[b][2]]+=b===2?1:2
+ person(name,sex,18,a,null,1).edu=b===1?2:0
+ log(name+'出身'+backgrounds[b][0]+'，在青溪乡立户。')
+}
+
+const paths=['普通模式','逆天改命','作弊模式']
+const abilityLimit=()=>s.path?Number.MAX_SAFE_INTEGER:12
+
+const head=()=>s.people[s.head],age=p=>(p.died||s.year)-p.born,alive=()=>s.people.filter(p=>!p.died),mate=()=>s.people[head().mate],kids=(p=head())=>alive().filter(k=>k.parent===p.id)
+const actor=()=>s.people[s.focus]&&!s.people[s.focus].died?s.people[s.focus]:head()
+const spouse=p=>s.people[p.mate]
+const anchor=p=>p.id===0||p.parent!==null?p:s.people[p.link]||p
+function migrate(){
+ s.month??=1;s.focus??=s.head
+ for(let p of s.people){
+ if(p.id&&p.parent===null&&p.link==null)p.link=p.mate??s.people.find(a=>a.mate===p.id)?.id??0
+ p.left??=p.id===s.head?s.actions:3
+ }
+}
+function person(name,sex,years,a,parent,gen){
+ let p={left:3,id:s.people.length,name,sex,born:s.year-years,a,parent,gen,hp:95,edu:0,job:0,xp:0,mate:null,died:0}
+ s.people.push(p);return p
+}
+function marry(){
+ let h=actor(),m=person(pick([... '陈许周吴顾谢沈陆温叶林'])+pick(names),1-h.sex,Math.max(18,Math.min(47,age(h)+pick([-3,0,2]))),Array.from({length:4},()=>pick([3,4,5,6,7,8])),null,h.gen)
+ m.link=h.id;h.mate=m.id;m.mate=h.id;log(h.name+'与'+m.name+'成婚，共掌家计。')
+}
+function birth(adopt){
+ let h=actor(),m=spouse(h)
+ if(!adopt&&rand()>.78){log('本年未能添丁。');return}
+ let a=h.a.map((x,i)=>cap(round(adopt?3+rand()*5:(x+m.a[i])/2+rand()*4-2),abilityLimit()))
+ let p=person(anchor(h).name[0]+pick(names),pick([0,1]),adopt?6:0,a,anchor(h).id,h.gen+1)
+ p.other=adopt?(m?.id??null):(h===anchor(h)?m.id:h.id);p.adopt=adopt
+ log((adopt?'收养':'诞下')+(p.sex?'女儿':'儿子')+p.name+'。')
+}
+function life(){
+ let h=head()
+ for(let p of alive()){
+ let y=age(p)
+ if(y>=7&&y<=17&&y%3===2)p.edu=cap(p.edu+1,6)
+ if(y===18)log(p.name+'成年，可独立谋生。')
+ if(y>45)p.hp-=Math.max(0,round((y-43)/10+rand()*3-p.a[0]/4))
+ if(s.cash<0)p.hp-=4
+ if(p.hp<=0||y>=100||rand()<(y<55?.0008:Math.pow((y-50)/49,4)*.64)){
+ p.died=s.year;log(p.name+'辞世，享年'+y+'岁。')
+ if(p.mate!==null)s.people[p.mate].mate=null
+ }
+ }
+ if(h.died){
+ let heirs=kids(h),next=heirs.find(k=>k.id===s.heir)||heirs[0]||alive().filter(p=>p.parent!==null&&p.id!==h.id).sort((a,b)=>b.gen-a.gen)[0]
+ next??=alive()[0];if(!next){s.end=true;log('后继无人，家谱在此合卷。');return}
+ let share=1/(1+.48*Math.max(0,heirs.length-1))
+ let before=wealth()
+ s.cash-=round(Math.max(0,s.cash)*(1-share*.92))
+ s.assets=s.assets.map(x=>Math.ceil(x*share))
+ s.focus=s.head=next.id;s.heir=null;s.rep=round(s.rep*.65)
+ log('第'+next.gen+'代 · '+next.name+'继业，分家及遗产税共计 '+(before-wealth())+' 两。')
+ }
+}
+
+const jobs=[['短工',44,0,0,0],['匠师',75,2,5,1],['掌柜',94,3,6,2],['教员',101,1,6,4],['工程师',141,1,8,5,1880],['金融经理',158,3,9,5,1905]]
+const sectors=['粮食','纺织','航运'],modes=['保守','常规','扩张'],goods=['宅产','商股','企业']
+function prices(){return [220+110*s.city+25*s.cycle,60+25*s.cycle,300]}
+function wealth(){return s.cash+s.assets.reduce((n,x,i)=>n+x*prices()[i],0)}
+const rank=()=>wealth()<0?'负债户':wealth()<200?'平民':wealth()<800?'小康':wealth()<2500||s.rep<25?'富户':wealth()<6000||s.rep<55?'乡绅':'望族'
+function salary(p){
+ if(p.died||age(p)<18)return 0
+ return round(jobs[p.job][1]*(1+p.a[jobs[p.job][2]]*.035+Math.min(20,p.xp)*.02)*(age(p)>=68?.55:1)*(1+.32*s.city)*(1+(s.cycle-1)*.13))
+}
+function ledger(){
+ let p=head(),[home,stock,biz]=s.assets,c=s.cycle-1,t=era(),adult=age(p)>=18
+ let wage=salary(p),others=alive().filter(k=>k.id!==p.id)
+ let family=others.reduce((sum,k)=>sum+salary(k),0)+(alive().every(k=>age(k)<18)?30:0)
+ let cost=round(((adult?41:16)+others.reduce((n,k)=>n+(age(k)<18?16:36),0))*(1+.31*s.city)+(home?0:10+s.city*7)+Math.max(0,-s.cash)*.08+Math.max(0,wealth()-1200)*.035)
+ let rent=round(Math.max(0,home-1)*(15+6*s.city+c*5)+stock*(4+6*c))
+ let profit=round(biz*( (32+p.a[3]*3+s.rep*.15)*t[4]*[.86,1,1.1][s.sector]*(1+s.city*.1)*(1+(s.mode-1)*.24)*(1+c*[.22,.54,.85][s.sector]*(.5+s.mode*.55))-39-biz*3 ))
+ let tax=round(Math.max(0,wage+profit+rent+family)*(t[3]+(wealth()>3000?.08:0)))
+ return {wage,family,cost,rent,profit,tax,net:wage+family+rent+profit-cost-tax}
+}
+function effects(e){effectsFor(head(),e)}
+function effectsFor(headPerson,e){
+ for(let [k,v] of Object.entries(e)){
+ if(k==='cash')s.cash+=v
+ else if(k==='rep')s.rep=cap(s.rep+v)
+ else if(k==='hp')headPerson.hp=cap(headPerson.hp+v)
+ else headPerson.a[k]=cap(headPerson.a[k]+v,abilityLimit())
+ }}
+function year(){
+ if(s.end||s.event)return
+ let l=ledger(),old=rank();s.cash+=l.net;s.peak=Math.max(s.peak,wealth())
+ for(let p of alive()){if(age(p)>=18)p.xp++;p.left=3}
+ world();s.actions=3
+ for(let q of s.queue.filter(q=>q.year<=s.year)){effects(q.e);log(q.text+' · '+desc(q.e))}
+ s.queue=s.queue.filter(q=>q.year>s.year)
+ if(s.cash<0){
+ for(let i of [1,0,2])while(s.assets[i]&&s.cash<0){s.assets[i]--;s.cash+=round(prices()[i]*.75);log('周转困难，折价变卖'+goods[i])}
+ if(s.cash< -160){s.cash=-70;s.rep=0;head().hp-=10;log('债务重组，声望尽失，健康受损。')}
+ }
+ life();if(s.people[s.focus]?.died)s.focus=s.head
+ if(old!==rank())log('家境变化 · '+old+' → '+rank())
+ if(s.year===1960)log('立家百年！家谱仍将继续书写。')
+}
+
+const stories=`河堤决口|堤外的水已经漫进粮仓|雇人筑堤|护住了秋粮|转移家当
+旧书摊|摊主不识孤本，整箱论斤卖|买下研读|书中批注解开了多年疑问|告知实价
+夜渡|渡船停航，一位医者急着过江|包船相送|医者登门回访|指路绕行
+赌石|商队带来一块带青的原石|合资开石|玉商前来收货|旁观议价
+庙会|戏班临时缺了主角|出资搭台|新戏场场满座|登台救场
+荒田|坡上有片无主薄田|试种新粮|新粮收成揭晓|帮乡亲丈量
+族学|先生愿给贫寒子弟留几个座位|资助束脩|学生归乡谢师|捐出旧书
+山路|雨后塌方，驮队被困|雇工通路|商队送来谢礼|徒步带路
+远信|远房亲眷邀你合做生意|寄出本钱|外埠寄来分账|回信婉拒
+火险|邻里厨房失火，火势蔓延|购置水车|街坊合送匾额|搬水救火
+茶山|老茶农愿传授焙茶手艺|拜师学艺|春茶卖出好价|帮忙采茶
+药方|游医兜售祖传补方|请名医辨方|调理渐见成效|坚持晨练
+孤舟|渔人想换艘大船跑长途|借钱造船|渔人满载而归|教他记账
+祖堂|梁柱已被白蚁蛀空|翻修祖堂|宗亲回乡祭祖|亲手修缮
+画卷|无名画师求一个落脚处|供食宿|画师赠画留念|引荐客栈
+义仓|米价飞涨，乡里准备平粜|捐粮|米行回赠粮票|帮忙分发
+传言|流言称家中欠下巨债|公开账簿|乡亲重新信任你|静候风波
+镖局|年末货多，镖局缺人|入股押运|尾款终于结清|帮忙装货
+木工|师傅有一套趁手工具要出让|购入工具|接到一笔定制订单|观摩刨木
+喜宴|故交嫁女，邀请全家赴宴|备下厚礼|故交回礼|题写贺词
+冬雪|大雪封路，柴薪告急|提前囤炭|余炭换回现钱|进山拾柴
+市集|热闹地段空出一个摊位|租下摊位|摊位迎来旺季|沿街叫卖
+口角|邻居为了院墙边界争执不休|请人勘界|两家握手言和|从中调停
+账册|老铺账目混乱，想找人清算|请账房协助|追回遗漏货款|自己核算
+织机|新式机件能省一半人力|试购机件|工坊结算收益|学习维修
+铁道|车站附近有间空库房|租作仓库|客货流量公布|打听货价
+报馆|编辑邀你筹办地方副刊|认购版面|副刊赢得读者|写篇短文
+电报|远方行情传来，报价忽高忽低|抢购现货|商号最终结算|核对情报
+女校|新学堂缺少教具|购买教具|学校举办答谢会|义务授课
+留洋|同乡想出海学习实业|赞助旅费|同乡带回新知识|自学外语
+停课|学校临时关闭，孩子无书可读|办临时课堂|街坊前来道谢|借出笔记
+避难|逃难家庭在城外露宿|出资安置|受助者捎回家信|帮忙搭棚
+电灯|巷里要拉第一条电线|分摊费用|夜间经营带来收入|参加施工
+广播|电台征集本地故事|录制节目|节目获得好评|撰写来信
+冷库|冷藏技术让鲜货走得更远|投资冷链|鲜货订单结算|学习保鲜
+展会|海外客商正在寻找货源|租下展台|外贸订单交付|充当翻译
+电脑|新机器可以自动核账|购入电脑|节省账房开支|报名试听
+物流|快递网点招募合伙人|开设网点|包裹业务结算|兼职配送
+网店|老字号想尝试线上销售|出资推广|平台回款|设计商标
+数据|家族旧账需要数字化|委托整理|发现一笔遗漏款项|亲手录入
+机器人|自动化设备进入社区|租用设备|生产成本下降|学习编程
+屋顶|社区启动光伏计划|安装面板|电费返还到账|参与评估
+水场|再生水厂招募股东|认购股份|水厂首次分红|参观工艺
+种子|耐旱种子开始推广|试办农场|首批作物收割|记录数据`.split('\n').map(x=>x.split('|'))
+const from=[...Array(24).fill(1860),1880,1880,1880,1880,1905,1905,1930,1930,1950,1950,1980,1980,1980,1980,2000,2000,2030,2030,2070,2070]
+const desc=e=>Object.entries(e).map(([k,v])=>({cash:'银两',rep:'声望',hp:'健康'}[k]||attrs[k])+(v>=0?'+':'')+v).join(' · ')
+const rhythms=[['舒缓',10,15],['常规',4,8],['频繁',2,4]]
+function scheduleEvent(first=false){
+ const [,lo,hi]=rhythms[s.rhythm??1]
+ s.untilEvent=first?pick([1,2,3]):lo+Math.floor(rand()*(hi-lo+1))
+}
+function moveMonths(n){
+ if(s.end||s.event)return
+ s.month??=1
+ if(!s.untilEvent)scheduleEvent(true)
+ let original=s.head,focus=actor().id
+ for(let i=1;i<=n;i++){
+ if(++s.month>12){s.month=1;year()}
+ if(s.end||original!==s.head||actor().id!==focus){s.remaining=0;return}
+ if(--s.untilEvent===0){
+ draw();scheduleEvent();s.remaining=n-i;return
+ }
+ }
+ s.remaining=0
+}
+function draw(){
+ if(contextual())return
+ let id=pick(stories.map((_,i)=>i).filter(i=>from[i]<=s.year&&(i<24||s.year<from[i]+65||i>=40)&&![30,31].some(n=>i===n&&s.year>=1950)&&!s.recent.includes(i)))
+ s.recent=[id,...s.recent.slice(0,11)]
+ let cost=pick([18,32,48]),chance=[50,70,85][s.cycle],delay=pick([1,2,3])
+ let reward=[1,5,13,14,16,22,26,28,29,30,31,33].includes(id)?{rep:10,1:1}:id===11||id===2?{hp:18,rep:4}:{cash:round(cost*1.85),rep:3}
+ s.event={id,cost,chance,delay,reward}
+}
+function choose(i){
+ if(s.event.id>=100)return special(i)
+ let {id,cost,chance,delay,reward}=s.event,t=stories[id]
+ if(i===0&&s.cash<cost)return
+ if(!i){
+ effects({cash:-cost})
+ let ok=rand()*100<chance
+ s.queue.push({year:s.year+delay,text:t[0]+' · '+(ok?t[3]:'事与愿违'),e:ok?reward:{rep:-2}})
+ }else if(i===1)effects({[id%4]:1,hp:-4})
+ else effects({rep:-1})
+ log(t[0]+' · '+[t[2],t[4],'暂不介入'][i]);s.event=null
+}
+
+// Contextual events: eligibility, scene, options with immediate and delayed effects.
+const situations=[]
+function scenario(test,title,text,a,b){situations.push({test,title,text,a,b})}
+function setup(){
+ for(let [i,n] of sectors.entries()){
+ let [material,loss,gain,plan]=[['谷仓','虫蛀','丰年','轮换存粮'],['染坊','褪色','新花样','改进染料'],['码头','搁浅','新航线','加固船队']][i]
+ let owns=()=>s.sector===i&&s.assets[2]>0
+ scenario(owns,n+' · '+loss,material+'出了事故，工人等着东家拿主意。',['全额赔付',{cash:-90,rep:8},{rep:4}],['暂停营业',{cash:-24,rep:-5},{cash:-24}])
+ scenario(owns,n+' · '+gain,material+'门前挤满了订货的商人，眼下人手紧缺。',['收取定金',{cash:95},{cash:-60,hp:-4}],['限量接单',{cash:22,rep:3}])
+ scenario(owns,n+' · 学徒',material+'老师傅想带一批新徒弟。',['补贴食宿',{cash:-50},{3:1,rep:6}],['亲自带徒',{hp:-6,rep:3}])
+ scenario(owns,n+' · 改造','管事建议趁淡季'+plan+'。',['全面翻新',{cash:-120},{cash:190}],['小修小补',{cash:-15},{cash:21}])
+ }
+ for(let [i,[n,w,k]] of jobs.entries()){
+ let works=()=>head().job===i&&age(head())>=18
+ let [task,issue,tool]=[['修渠','工钱拖欠','独轮车'],['雕花','木料开裂','刻刀'],['盘库','账目不清','算盘'],['编教材','学童辍学','藏书'],['架桥','图纸有误','测量仪'],['审计','票据逾期','行情表']][i]
+ scenario(works,n+' · 加急','有人愿出双倍价钱请你连夜'+task+'。',['接下差事',{hp:-8,cash:round(w*.6)}],['介绍同行',{rep:3}])
+ scenario(works,n+' · '+issue,'同行因'+issue+'起了争执，有人请你出面。',['奔走协调',{hp:-5,rep:5}],['出资解围',{cash:-30},{rep:8}])
+ scenario(works,n+' · 旧物','一位前辈出让珍藏多年的'+tool+'。',['重金求购',{cash:-36},{[k]:1,rep:2}],['请教用法',{hp:-3},{cash:9}])
+ scenario(works,n+' · 邀约','外地同行邀你讲授'+task+'的诀窍。',['远行讲学',{cash:-16,hp:-4},{cash:45,rep:3}],['寄出手稿',{rep:2}])
+ }
+ for(let [i,n] of cities.entries()){
+ let here=()=>s.city===i
+ let [spot,project,goods]=[['村口','水渠','新米'],['城南','书院','纸墨'],['海关','灯塔','洋货']][i]
+ scenario(here,n+' · 公议',spot+'筹建'+project+'，正在募集款项。',['题名捐建',{cash:-55,rep:8}],['帮忙筹款',{hp:-4,rep:3}])
+ scenario(here,n+' · 缺货',spot+'的'+goods+'忽然涨价，街坊来借货。',['让出存货',{cash:-20,rep:4},{cash:24}],['随行就市',{cash:28,rep:-4}])
+ scenario(here,n+' · 人潮',spot+'聚集了许多来找活计的外乡人。',['出资开粥棚',{cash:-30,rep:5}],['雇人整修庭院',{cash:-16,hp:5}])
+ }
+ const young=()=>kids().some(k=>age(k)<18)
+ scenario(young,'灯下课业','孩子问起家族早年的故事。',['连夜修谱',{hp:-4,rep:4}],['请人誊写',{cash:-20},{rep:5}])
+ scenario(young,'春日远足','孩子想去邻村看花。',['一家同游',{cash:-18,hp:7}],['留家读书',{1:1,hp:-4}])
+ scenario(young,'家塾风波','孩子在家塾中碰坏了砚台。',['照价赔偿',{cash:-14,rep:2}],['亲手修补',{hp:-4,2:1}])
+ scenario(()=>kids().length>1,'分家之争','子女为了将来如何分产争论不休。',['请族老作证',{cash:-35,rep:6}],['逐一谈心',{hp:-6,rep:3}])
+ scenario(()=>!!mate(),'结发纪念','配偶翻出当年的婚书。',['重游故地',{cash:-26,hp:10}],['同写家书',{rep:2}])
+ scenario(()=>!!mate(),'姻亲求助','配偶的亲人来借盘缠。',['慷慨相助',{cash:-40,rep:3},{cash:50}],['代寻工作',{hp:-4,rep:2}])
+ scenario(()=>age(head())>55,'归隐山林','旧友来信，邀你小住几日。',['赴约',{cash:-32,hp:12}],['回赠字画',{2:1,hp:-3}])
+ scenario(()=>s.assets[0]>0,'屋顶漏雨','连日阴雨，宅中梁木受潮。',['更换屋瓦',{cash:-45},{hp:7}],['暂时遮挡',{hp:-5},{cash:-15}])
+ scenario(()=>s.assets[1]>0,'股东大会','董事们提议延后派息。',['支持增资',{cash:-50},{cash:68}],['要求分红',{cash:22,rep:-3}])
+ scenario(()=>s.cash<0,'债主登门','债主愿意让你以工抵债。',['辛劳还债',{cash:65,hp:-9}],['请亲友担保',{cash:42,rep:-6}])
+ scenario(()=>wealth()>2200,'豪门夜宴','地方名流都在等你做东。',['宴请宾客',{cash:-160,rep:14}],['婉言谢绝',{rep:-5}])
+ scenario(()=>s.year<1865,'第一笔买卖','渡口的脚夫送错了一箱布。天快黑了，货主还在对岸等船。',['雇船送还',{cash:-8,rep:4},{cash:22}],['亲自跑一趟',{hp:-3,3:1}])
+ scenario(()=>s.year<1870,'灯下拜师','一位老账房愿意教你珠算，条件是每天替他誊抄账簿。',['挑灯夜读',{hp:-5,1:1},{3:1}],['付钱请他白日授业',{cash:-16,3:1}])
+ scenario(()=>s.cycle===0,'银庄挤兑','柜前已排起长队，邻居托你帮忙兑出养老钱。',['垫付现银',{cash:-26,rep:5},{cash:28}],['连夜排队',{hp:-4,rep:3}])
+ scenario(()=>s.cycle===2,'百舸争流','码头一夜停满货船，客商愿出高价借用你家的院子。',['租给客商',{cash:32,hp:-3}],['摆摊做生意',{cash:10,3:1}])
+ scenario(()=>head().edu>=2,'佚名手稿','你在旧书夹层发现一份未刊手稿，书坊想独家买下。',['卖给书坊',{cash:28}],['自费刊印',{cash:-18,rep:3},{1:1,rep:5}])
+ scenario(()=>head().hp<70,'山中药庐','山里来了位老郎中，愿替你调理旧疾。',['住进药庐',{cash:-22,hp:16}],['学一套导引术',{hp:5},{hp:5}])
+ scenario(()=>!!mate(),'枕边私房钱','配偶拿出陪嫁的银镯，想换一架小织机。',['添钱置办',{cash:-24},{cash:45,2:1}],['留下银镯作纪念',{hp:4}])
+ scenario(()=>kids().length>0,'族谱留白','修谱时发现一支远亲失去联系，孩子问起他们的去向。',['派人寻访',{cash:-14},{rep:7}],['带孩子走访长辈',{hp:-2,rep:3}])
+ scenario(()=>kids().some(p=>age(p)>=16),'远行的盘缠','孩子想跟商队出远门，临行前一直在门口徘徊。',['资助盘缠',{cash:-30},{cash:50,rep:2}],['留在家中帮忙',{cash:15}])
+ scenario(()=>head().gen>1,'故人旧债','父辈的朋友带着一张泛黄的借条来访，落款依稀可辨。',['替长辈还债',{cash:-35,rep:8}],['请族老作证',{hp:-3},{rep:3}])
+ scenario(()=>s.month<=3,'新春戏台','戏班进村，班主请你为新戏题名。',['当众挥毫',{2:1,hp:-2}],['包场请街坊看戏',{cash:-20,rep:5}])
+ scenario(()=>s.month>=4&&s.month<=6,'青梅时节','雨水来得早，果农愁着一园青梅卖不出去。',['收来酿酒',{cash:-22},{cash:39}],['帮忙找买主',{hp:-2,3:1}])
+ scenario(()=>s.month>=7&&s.month<=9,'秋试借宿','两名赶考的书生错过了渡船，想借一晚灯火温书。',['留宿论学',{hp:-3,1:1}],['送去客栈',{cash:-9},{rep:5}])
+ scenario(()=>s.month>=10,'围炉夜话','大雪封渡，老船工带来一张标满暗礁的旧水图。',['出钱买图',{cash:-12},{3:1,cash:15}],['请他吃顿热饭',{cash:-4,rep:2}])
+}
+setup()
+function contextual(){
+ let pool=situations.map((t,i)=>t.test()&&!s.recent.includes(i+100)?i:-1).filter(i=>i>=0)
+ if(!pool.length||rand()>.53)return false
+ let id=pick(pool)+100
+ s.recent=[id,...s.recent.slice(0,11)];s.event={id};return true
+}
+function special(i){
+ let t=situations[s.event.id-100]
+ if(i===undefined){
+ popup('<em>'+s.year+' 年 · 家中要事</em><h2>'+t.title+'</h2><p>'+t.text+'</p>'+[t.a,t.b].map(([x,e,l],j)=>btn(x+'<small>'+desc(e)+(l?'，两年后 '+desc(l):'')+'</small>','resolveEvent('+j+')',e.cash<0&&s.cash< -e.cash,'full')).join('')+btn('暂不介入 · 声望−2','resolveEvent(2)',false,'full'));return
+ }
+ let [x,e,l]=[t.a,t.b,['暂不介入',{rep:-2}]][i]
+ effects(e);if(l)s.queue.push({year:s.year+2,e:l,text:t.title+' · '+x})
+ log(t.title+' · '+x+' · '+desc(e));s.event=null
+}
+
+function options(){
+ let h=actor(),m=spouse(h),adult=age(h)>=18,t=era(),list={}
+ function add(id,title,cost,fn,ok=true,points=1){
+ list[id]={title:title+(cost>0?' −'+cost+'两':''),cost,fn,can:ok&&(!cost||cost<=s.cash)&&points<=(h.left??s.actions)&&!h.died,points}
+ }
+ add('marry','结亲',45,marry,adult&&!m&&anchor(h)===h)
+ add('birth','尝试生育',20,()=>birth(false),!!m&&age(h.sex?h:m)<=45&&kids(anchor(h)).length<6)
+ add('adopt','收养',50,()=>birth(true),(anchor(h)===h||!!m)&&age(h)>=24&&kids(anchor(h)).length<6)
+ add('rest','调养',18,()=>effectsFor(h,{hp:12}),h.hp<100)
+ add('study','求学',Math.max(10,30+10*h.edu-t[5]*8),()=>{h.edu++;effectsFor(h,{1:1})},age(h)>=6&&h.edu<6)
+ add('aid','赈济',35,()=>effectsFor(h,{rep:6}),s.rep<100)
+ add('work','帮工 +12两',0,()=>effectsFor(h,{cash:12,hp:-2}),age(h)>=12&&h.hp>5)
+ attrs.forEach((x,i)=>add('train'+i,'研习'+x,24,()=>effectsFor(h,{[i]:1}),h.a[i]<abilityLimit()&&age(h)>=6))
+ jobs.forEach(([x,w,i,n,e,y],j)=>add('job'+j,x,0,()=>{h.job=j;h.xp=0},adult&&h.job!==j&&h.a[i]>=n&&h.edu>=e&&(!y||s.year>=y)))
+ kids(anchor(h)).forEach(k=>{
+ add('heir'+k.id,'指定继承',0,()=>s.heir=k.id,anchor(h)===head()&&k.id!==s.heir,0)
+ add('teach'+k.id,'延师',22,()=>{k.edu++;k.a[1]=cap(k.a[1]+1,abilityLimit())},age(k)>=5&&k.edu<6)
+ })
+ cities.forEach((x,i)=>add('move'+i,'迁往'+x,60,()=>s.city=i,i!==s.city&&!s.assets[0]))
+ prices().forEach((v,i)=>{
+ add('buy'+i,i===2?'开办':'买入',v,()=>s.assets[i]++,adult&&s.assets[i]<[8,30,8][i])
+ add('sell'+i,'卖出 +'+round(v*.9),0,()=>{s.assets[i]--;s.cash+=round(v*.9)},s.assets[i]>0)
+ })
+ for(let [key,arr] of [['sector',sectors],['mode',modes]])arr.forEach((x,i)=>add(key+i,x,key==='sector'&&s.assets[2]?40:0,()=>s[key]=i,s[key]!==i))
+ return list
+}
+function act(id){
+ let a=options()[id];if(!a?.can||s.end||s.event)return
+ let p=actor();p.left=(p.left??s.actions)-a.points;s.actions=head().left;s.cash-=a.cost;a.fn()
+ if(!['birth','marry','adopt'].includes(id))log(p.name+' · '+a.title+(id.startsWith('heir')||id.startsWith('teach')?' · '+s.people[+id.replace(/\D/g,'')].name:''))
+}
+
+function paint(){
+ let z=31,r=()=>((z=z*16807%2147483647)/2147483647)
+ let g='<defs><linearGradient id="mist"><stop offset="0.2" stop-color="#f4e8cc"/><stop offset=".58" stop-color="#f4e8cc" stop-opacity="0"/></linearGradient></defs><circle cx="960" cy="86" r="46" fill="#d66c48"/>'
+ for(let j=0;j<3;j++){
+ let d='M0 190'
+ for(let x=0;x<=1420;x+=5)d+=' L'+x+' '+(154+18*j-(.55+.45*Math.cos(x/81+j*4))*(100-17*j)*(1+.23*Math.sin(x/23)+.15*Math.cos(x/10))-7*r())
+ g+='<path fill="'+['#c6c6ac','#94ac9e','#618781'][j]+'" d="'+d+' V194H0Z"/>'
+ }
+ g+='<path fill="#bfd0bc" d="M0 184H1400V240H0Z"/>'
+ for(let i=0;i<140;i++)g+='<path stroke="#f8edd1" opacity=".7" d="M'+r()*1400+' '+(184+r()*56)+'h'+r()*86+'"/>'
+ for(let x=850;x<1450;x+=29){
+ let y=190+Math.sin(x/40)*6-r()*9
+ g+='<g transform="translate('+x+' '+y+')"><path fill="#e0d2ac" d="M0 0v-16h32V0Z"/><path fill="#284e48" d="M-6 -15Q2 -15 5 -25H27Q31 -15 38 -15L32 -12H0Z M8 0v-10h7V0 M20 -4v-6h6v6"/></g>'
+ }
+ for(let i=0;i<5;i++)g+='<g transform="translate(1140 '+(175-i*24)+') scale('+(1-i*.1)+')"><path fill="#254c46" d="M-24 0v-22Q-42 -20 -50 -31Q-28 -26 0 -52Q28 -26 50 -31Q42 -20 24 -22V0Z"/><path stroke="#d8b789" stroke-width="4" d="M-14 -6v-12M0 -6v-12M14 -6v-12"/></g>'
+ g+='<path fill="#214841" d="M1140 24l3 27h-6Z M800 186Q1050 171 1400 180V240L1180 220Z M737 214h80l-14 8h-50Z M780 211v-56l-28 52Z M784 169v39l18 -3Z"/>'
+ for(let i=0;i<45;i++)g+='<path fill="#214841" transform="translate('+(1190+r()*240)+' 205) scale('+(r()*1.6+.35)+')" d="M0 0v-14h-18l10 -15h-7l11 -15h-6L0 -70l10 26H5l10 15H9l10 15H3V0Z"/>'
+ for(let i=0;i<9;i++)g+='<path stroke="#34564c" stroke-width="2" fill="none" d="M'+(620+r()*220)+' '+(34+r()*60)+'q6 -1 10 6q4 -9 11 -9"/>'
+ document.querySelector('#land').innerHTML=g+'<rect width="1400" height="240" fill="url(#mist)"/>'
+}
+
+const $=id=>document.getElementById(id),app=$('app'),modal=$('modal'),key='family1860-v1'
+let draft=[4,4,4,4],bg=1,sex=0,who='沈知远',page=0,timer,flash,active=false,ops
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(t,c,d=false,k='')=>'<button class="'+k+'" onclick="'+c+'" '+(d?'disabled':'')+'>'+t+'</button>'
+const action=id=>btn(ops[id].title,"run('"+id+"')",!ops[id].can)
+const title=(p)=>esc(p.name)+' · '+(p.sex?'女':'男')+' · '+age(p)+'岁'
+const tile=t=>'<div class="tile">'+t+'</div>'
+const block=(t,b)=>'<section><h3>'+t+'</h3>'+b+'</section>'
+const meters=a=>a.map((x,i)=>'<div class="meter">'+attrs[i]+'<progress max="'+Math.max(12,...a)+'" value="'+x+'"></progress><b style="width:auto">'+x+'</b></div>').join('')
+let pathMode=0,budget=6
+const left=()=>draft.reduce((n,x)=>n-(x-4),budget)
+function selectPath(i){
+ pathMode=i;budget=6;draft=[4,4,4,4];create()
+}
+function talentForm(){
+ let html='<div class="between"><h3>贰　先天禀赋</h3><em id="balance"></em></div><div class="paths">'+paths.map((x,i)=>btn(x,'selectPath('+i+')',false,pathMode===i?'selected':'')).join('')+'</div>'
+ if(pathMode===1)html+='<label class="between pool">自定天赋点<input aria-label="天赋点数" inputmode="numeric" value="'+budget+'" oninput="readTalent(this,-1)"></label>'
+ html+='<small>'+['基础各 4 点，另有 6 点可分配。单项最高 10 点。','自由填写额外点数，单项不限。余点会自动补给较低的属性。','直接填写四项属性，互不占用点数。可设为 0，不自动补点。'][pathMode]+'</small>'
+ html+=draft.map((x,i)=>'<div class="meter talent">'+attrs[i]+'<progress max="10" value="'+x+'"></progress>'+btn('−','change('+i+',-1)')+'<input inputmode="numeric" aria-label="'+attrs[i]+'" value="'+x+'" oninput="readTalent(this,'+i+')">'+btn('＋','change('+i+',1)')+'</div>').join('')
+ return html+'<small>体魄影响寿命，学识影响转职，才艺提高匠师收入，经商影响企业盈利。背景加成另计。</small><p>'+(pathMode===2?'':btn('均衡分配','balanceTalents()')+' ')+btn('重置','selectPath(pathMode)')+'</p>'
+}
+function readTalent(el,i){
+ let n=Number(el.value)
+ let ok=/^[0-9]+$/.test(el.value)&&Number.isSafeInteger(n+20)&&n>=(i<0||pathMode===2?0:1)&&(pathMode!==0||n<=10)
+ el.setCustomValidity(ok?'':'请输入有效的非负整数')
+ if(ok){if(i<0)budget=n;else draft[i]=n}
+ refreshTalent()
+}
+function refreshTalent(){
+ let bad=!!app.querySelector('input:invalid'),over=pathMode!==2&&left()<0
+ $('balance').textContent=bad?'请检查输入':pathMode===2?'自由设点':over?'超出 '+(-left())+' 点':'余 '+left()+' 点'
+ app.querySelector('.large').disabled=bad||over
+ app.querySelectorAll('.talent').forEach((row,i)=>{
+ let bar=row.querySelector('progress'),buttons=row.querySelectorAll('button')
+ bar.max=Math.max(10,...draft);bar.value=draft[i]
+ buttons[0].disabled=draft[i]<=(pathMode===2?0:1)
+ buttons[1].disabled=(pathMode!==2&&left()<=0)||(!pathMode&&draft[i]>=10)||!Number.isSafeInteger(draft[i]+21)
+ })
+}
+function distribute(){
+ let remaining=left()
+ while(remaining>0){
+ let low=Math.min(...draft),count=draft.filter(n=>n===low).length
+ let next=Math.min(...draft.filter(n=>n>low))
+ let step=Math.min(next-low,Math.max(1,Math.floor(remaining/count)))
+ for(let i=0;i<4&&remaining;i++)if(draft[i]===low){draft[i]+=step;remaining-=step}
+ }
+}
+function balanceTalents(){draft=[4,4,4,4];distribute();create()}
+function toast(t){$('toast').textContent=t;clearTimeout(flash);flash=setTimeout(()=>$('toast').textContent='',2500)}
+function change(i,v){draft[i]+=v;create()}
+function local(){try{return localStorage.getItem(key)}catch{return null}}
+function create(){
+ document.body.classList.remove('playing');board.ready=false;active=false;stop()
+ app.innerHTML='<section><div class="between"><h2>立族开篇</h2><div class="row">'+(local()?btn('继续家业','loadGame(local())',false,'primary'):'')+btn('导入存档','importFile()')+'</div></div><small>一八六〇年 · 青溪乡　从十八岁起，书写家族的第一个百年。</small><hr><div class="grid"><div><h3>壹　始祖身世</h3><div class="row"><input style="width:150px" aria-label="姓名" maxlength="6" value="'+esc(who)+'" oninput="who=this.value">'+['男','女'].map((x,i)=>btn(x,'sex='+i+';create()',false,i===sex?'selected':'')).join('')+'</div><div class="row preview">'+btn('‹','pickLook(founderLook-1)')+portrait({sex,look:founderLook,born:0,died:18})+btn('›','pickLook(founderLook+1)')+'<small>容貌 '+(founderLook+1)+' / 12</small></div><p>出生背景</p><div class="grid" style="grid-template-columns:1fr 1fr">'+backgrounds.map(([n,c,,,d],i)=>btn('<b>'+n+'</b><small>家资 '+c+' 两</small><em>'+d+(i===1?' · 学历2':'')+'</em>','bg='+i+';create()',false,'option '+(bg===i?'selected':''))).join('')+'</div></div><div class="tile">'+talentForm()+'</div></div><hr><div class="between"><small>每人每年三次行动 · 自动保存至本机 · 可跨代继续</small>'+btn('开创家业　→','begin()',false,'red large')+'</div></section>'
+ refreshTalent()
+}
+function begin(){
+ if(app.querySelector('.large').disabled)return
+ if(!/^[\u3400-\u9fff]{2,6}$/.test(who))return toast('请输入 2 至 6 个汉字，首字为姓')
+ if(local()&&!confirm('新家族将覆盖本机自动存档，确定开局？'))return
+ if(pathMode!==2)distribute()
+ start(who,sex,bg,draft,Date.now()>>>0);s.path=pathMode;s.initialPoints=pathMode===2?null:budget;head().look=founderLook;active=true;page=0;render()
+}
+function career(){
+ let h=actor()
+ return block('进修 · 学历 '+h.edu+' / 6','<div class="row">'+action('study')+attrs.map((_,i)=>action('train'+i)).join('')+'</div><small>求学提高学历及学识。未成年子女在 8、11、14、17 岁自动升学。</small>')+block('职业 · '+jobs[h.job][0]+'　工龄 '+h.xp+' 年','<div class="cards">'+jobs.map(([x,w,k,n,e,y],i)=>tile('<b>基薪 '+w+' 两</b><small>'+attrs[k]+n+' · 学历'+e+(y?' · '+y+'年起':'')+'</small>'+action('job'+i))).join('')+'</div><small>18 岁后可转职，工龄重新计算。68 岁起薪酬降低。</small>')+block('迁居 · '+cities[s.city],'<div class="cards">'+cities.map((x,i)=>tile(x+' · '+s.pop[i]+' 万人<small>工资 ×'+(1+.32*i).toFixed(2)+'　生活费 ×'+(1+.31*i).toFixed(2)+'</small>'+action('move'+i))).join('')+'</div><small>迁居前需卖清本地宅产。</small>')
+}
+function market(){
+ return block('资产 · 净值 '+wealth()+' 两','<div class="cards">'+goods.map((x,i)=>tile('<h3>'+x+' × '+s.assets[i]+'</h3><small>'+['首宅免租，其余收租','萧条时可能倒贴','规模过大增加成本'][i]+'</small>'+action('buy'+i)+' '+action('sell'+i))).join('')+'</div><small>卖出按市价九折。年末缺钱时按七五折自动变卖。负债计息并损害健康。</small>')+block('企业经营 · 预计年利 '+ledger().profit+' 两',['sector','mode'].map((k,j)=>'<p class="row">'+[sectors,modes][j].map((x,i)=>btn(ops[k+i].title,"run(\''+k+i+'\')",!ops[k+i].can,i===s[k]?'selected':'')).join('')+'</p>').join('')+'<small>粮食最稳，航运波动最大。扩张提高产出与周期风险。经商和声望提升收益。</small>')
+}
+function journal(n=500){return block('家族纪事',s.logs.slice(0,n).map(([y,t])=>'<div class="entry"><em>'+y+'</em>'+esc(t)+'</div>').join(''))}
+function historyPage(){return block('时代卷轴',eras.map(([y,x,t,tax,m])=>'<div class="entry">'+(era()[0]===y?'◆ ':'')+y+'　'+x+'　'+t+'<small>税率 '+round(tax*100)+'%　生产率 ×'+m+'</small></div>').join(''))+journal()}
+
+let zoom=1,dx=0,dy=0,panel='',speed=850
+const svg=content=>'<svg viewBox="0 0 80 80" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>'
+const path=(d,c,stroke='#493b32',w=3)=>'<path d="'+d+'" fill="'+c+'" stroke="'+stroke+'" stroke-width="'+w+'"/>'
+let founderLook=0
+function assignLooks(){
+ for(let p of s.people){
+ if(Number.isInteger(p.look)&&p.look>=0&&p.look<12)continue
+ let start=(p.name.charCodeAt(1)+p.id*5+p.born)%12||0
+ let pool=s.people.filter(k=>k.sex===p.sex&&k.id!==p.id&&k.look!=null)
+ let scores=Array.from({length:12},(_,j)=>pool.reduce((n,k)=>n+(k.look===j?(k.died?1:10)+(k.gen===p.gen?12:0):0),0))
+ let order=Array.from({length:12},(_,i)=>(start+i)%12)
+ p.look=order.find(i=>scores[i]===Math.min(...scores))
+ }
+}
+function portrait(p){
+ let n=p.look??0,row=[5,13,21,40,60].filter(y=>age(p)>=y).length
+ return '<span aria-label="人物肖像" role="img" class="portrait atlas'+(p.sex*2+Math.floor(n/6))+'" style="background-position:'+((n%6)*20)+'% '+row*20+'%"></span>'
+}
+function pickLook(n){founderLook=(n+12)%12;create()}
+function icon(k){
+ const d={
+ heart:'M16 61H64M21 53L17 23L31 35L40 15L49 35L63 23L59 53Z',
+ money:'M40 9A31 31 0 1 0 40.1 9M30 30H50V50H30Z',
+ book:'M40 24Q26 13 9 18V60Q26 55 40 66Q54 55 71 60V18Q54 13 40 24V66M19 30L30 32M50 32L61 30M19 42L30 44',
+ building:'M7 34Q25 30 40 10Q55 30 73 34H7M14 42H66M20 43V61M33 43V61M47 43V61M60 43V61M10 65H70',
+ bag:'M13 52L19 36Q23 11 40 11Q57 11 61 36L67 52H13M19 52V65H61V52M13 44L4 39M67 44L76 39M40 29V45',
+ crown:'M5 59L26 24L36 38L49 14L75 59ZM36 38L27 53M41 29L50 37L56 28',
+ play:'M23 12L66 40L23 68Z',pause:'M25 16V64M55 16V64',fast:'M16 17L39 40L16 63M42 17L65 40L42 63',
+ save:'M18 11H62V69H18ZM29 11V69M39 22H52V42H39Z',
+ list:'M40 9A12 12 0 1 0 40.1 9M20 66V58Q20 40 40 40Q60 40 60 58V66M9 57Q4 37 18 35M71 57Q76 37 62 35',
+ family:'M31 8H49V26H31ZM40 26V40M14 50V40H66V50M40 40V50M6 51H22V67H6ZM32 51H48V67H32ZM58 51H74V67H58Z',
+ scroll:'M17 14H63V60Q63 69 54 69H16Q8 69 8 59H46Q46 69 54 69M17 14V59M28 28H52M28 40H46'
+ }
+ return svg(path(d[k],'none','currentColor',4))
+}
+function nodeCard(p){
+ return btn(portrait(p)+'<i>'+age(p)+'</i><strong>'+esc(p.name)+'</strong><span>'+(p.died?'已故':age(p)<18?'成长中':'+'+salary(p)+'/年')+'</span>'+(p===head()?'<u>家主</u>':p.id===s.heir?'<u>继承</u>':''),'selectMember('+p.id+')',false,'face p'+p.id+(p===actor()?' picked':'')+(p.died?' gone':''))
+}
+function tree(p){
+ let mates=s.people.filter(k=>k.link===p.id),children=s.people.filter(k=>k.parent===p.id)
+ return '<div class="branch"><div class="couple">'+nodeCard(p)+mates.map(k=>'<b>◇</b>'+nodeCard(k)).join('')+'</div>'+(children.length?'<div class="children">'+children.map(tree).join('')+'</div>':'')+'</div>'
+}
+function board(saved){
+ assignLooks();document.body.classList.add('playing')
+ let l=ledger(),p=actor(),tool=(k,t,c)=>btn(icon(k)+'<span>'+t+'</span>',c,false,'tool')
+ app.innerHTML=`<div id="field"><div id="map">${tree(s.people[0])}</div></div>
+ <div class="wallet">${btn('声望　'+s.rep,"openPanel('家族概况')",false,'pill')}${btn('现银　'+s.cash+' 两'+'<small>'+(l.net>=0?'+':'')+l.net+'/年</small>',"openPanel('账房')",false,'pill')}</div>
+ <div class="familyName">${btn(esc(s.label||s.people[0].name[0]+'氏家族')+'　<em class="seal">谱</em>','renameClan()')}<small>${cities[s.city]} · ${era()[1]} · ${cycles[s.cycle]}</small></div>
+ <aside class="west">${tool('crown',rank(),"openPanel('家族概况')")}${tool('save','存档','files()')}${tool('list','成员',"openPanel('成员')")}</aside>
+ <aside class="east">${btn('<b>'+s.year+'</b>'+s.month+'月',"openPanel('时间')",false,'date')}${s.end?'':tool(timer?'pause':'play',timer?'暂停':'开始','toggleClock()')+tool('fast','过一年','advance()')}</aside>
+ <div class="tools">${btn('◎ 复位','centerMap()')}${btn('−','scaleMap(-.15)')}<input aria-label="缩放" type="range" min="30" max="160" value="${zoom*100}" oninput="scaleMap(this.value/100-zoom)">${btn('＋','scaleMap(.15)')}</div>
+ <div class="hint">${s.end?'家谱合卷 · '+(s.year-1860)+' 年':!saved?'存档失败，请手动导出':esc(p.name)+' · 行动 '+p.left+'/3　点击头像安排生活'}</div>
+ <nav>${tool('scroll','纪事',"openPanel('家族事件')")}${tool('book','图鉴',"openPanel('图鉴')")}${tool('family','家族','centerMap()')}${tool('building','产业',"openPanel('产业')")}${tool('bag','生涯',"openPanel('职业')")}</nav>`
+ bindMap();transform()
+ if(!board.ready||board.last!==s.people.length||board.state!==s){centerMap();board.ready=true;board.state=s;board.last=s.people.length}
+}
+function transform(){$('map').style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+zoom+')'}
+function centerMap(){
+ let el=document.querySelector('.p'+actor().id)
+ zoom=1;dx=dy=0;transform()
+ let r=el.getBoundingClientRect(),f=$('field').getBoundingClientRect()
+ dx=f.width/2-r.x-r.width/2;dy=f.height/2-r.y-r.height/2;transform()
+ let map=$('map')
+ if(map.offsetWidth<innerWidth*1.1&&map.offsetHeight<innerHeight*.68){
+ zoom=Math.min(1,(innerWidth-112)/map.offsetWidth,innerHeight*.48/map.offsetHeight);dx=0;dy=12;transform()
+ }
+ document.querySelector('.tools input').value=zoom*100
+}
+function scaleMap(n){
+ let v=Math.min(1.6,Math.max(.3,zoom+n))
+ dx*=v/zoom;dy*=v/zoom;zoom=v;transform();document.querySelector('.tools input').value=v*100
+}
+function bindMap(){
+ let el=$('field'),drag,moved=false
+ el.onpointerdown=e=>{moved=false;drag=[e.clientX,e.clientY,dx,dy]}
+ el.onpointermove=e=>{if(!drag)return
+ let x=e.clientX-drag[0],y=e.clientY-drag[1]
+ if(Math.abs(x)+Math.abs(y)>5){moved=true;el.setPointerCapture(e.pointerId)}
+ if(moved){dx=drag[2]+x;dy=drag[3]+y;transform()}}
+ el.onpointerup=el.onpointercancel=()=>drag=null
+ el.addEventListener('click',e=>{if(moved)e.stopPropagation()},true)
+ el.onwheel=e=>{e.preventDefault();scaleMap(e.deltaY>0?-.1:.1)}
+}
+function renameClan(){
+ stop();let n=prompt('家族名字（最多八个字）',s.label||s.people[0].name[0]+'氏家族')
+ if(n?.trim())s.label=n.trim().slice(0,8);render()
+}
+let resumeClock=false
+function advance(){stop();resumeClock=false;tick(12)}
+function tick(n=1){
+ let id=actor().id,h=s.head
+ moveMonths(n)
+ resumeClock=!!timer&&!!s.event
+ if(id!==actor().id||h!==s.head)stop()
+ render()
+ if(id!==actor().id||h!==s.head)centerMap()
+}
+function toggleClock(){if(timer)stop();else timer=setInterval(tick,speed);render()}
+function setSpeed(n){modal.close();stop();speed=n;toggleClock()}
+function setRhythm(i){s.rhythm=i;scheduleEvent(s.recent.length===0);openPanel('时间')}
+function eventSettings(){
+ return '<h3>特殊事件频率</h3><div class="row">'+rhythms.map(([name,lo,hi],i)=>btn(name+'<small>'+lo+'～'+hi+' 个月</small>','setRhythm('+i+')',false,i===(s.rhythm??1)?'selected':'')).join('')+'</div><p>首次推进 1～3 个月就会遇到事件。做出选择后继续推进，遇到继承时暂停。</p>'
+}
+function selectMember(id){
+ let p=s.people[id];stop()
+ if(p.died){render();popup(portrait(p)+'<h2>'+title(p)+'</h2>'+p.born+' — '+p.died+' · '+jobs[p.job][0]+meters(p.a)+btn('返回','modal.close()'));return}
+ s.focus=id;render();centerMap();openPanel('人物')
+}
+function run(id){
+ if(!ops[id]?.can||s.end)return
+ let y=modal.scrollTop
+ act(id);render();openPanel(panel);modal.scrollTop=y
+}
+function openPanel(k){
+ stop();render();panel=k
+ let p=actor(),l=ledger(),family=anchor(p)
+ let body=''
+ if(k==='人物')body='<div class="profile">'+portrait(p)+'<div><b>'+title(p)+'</b><small>第 '+p.gen+' 代 · '+(age(p)<18?'未成年':jobs[p.job][0])+' · 学历 '+p.edu+'</small>健康 '+p.hp+'　行动 '+p.left+'/3</div></div>'+meters(p.a)+'<div class="row">'+['study','rest','work','aid','marry','birth','adopt'].map(action).join('')+btn('职业与训练',"openPanel(\'职业\')",false,'primary')+'</div><p>配偶 · '+(spouse(p)?esc(spouse(p).name):'无')+'</p><small>18 岁可结亲，女方 45 岁前生育成功率 78%。24 岁起可收养。每人每年 3 次行动，财产全家共享。</small>'+kids(family).map(c=>'<div class="entry">'+title(c)+' '+action('teach'+c.id)+(family===head()?action('heir'+c.id):'')+'</div>').join('')+'<p>'+esc(s.logs[0]?.[1]||'')+'</p>'+btn('切换成员',"openPanel('成员')")
+ if(k==='成员')body=alive().map(c=>btn(title(c)+'　'+(age(c)>=18?jobs[c.job][0]:'成长中')+'<small>行动 '+c.left+'/3 · 年薪 '+salary(c)+' 两</small>','selectMember('+c.id+')',false,'full')).join('')
+ if(k==='职业')body=btn('当前 · '+esc(p.name)+'　切换',"openPanel('成员')")+'　行动 '+p.left+'/3'+career()
+ if(k==='产业')body='由 '+esc(p.name)+' 操作 · 行动 '+p.left+'/3'+market()+btn('查看账房',"openPanel('账房')")
+ if(k==='账房')body=Object.values(l).map((v,i)=>'<div class="between entry">'+['家主年薪','其余成员收入及补助','家庭开支','租金与股息','企业盈亏','税款','预计年结余'][i]+'<b>'+([2,5].includes(i)?'−':'')+v+' 两</b></div>').join('')+'<p>每年一月结算。净值超过 1200 两的部分按年收取 3.5% 维护费。</p>'
+ if(k==='家族概况')body='<small>'+paths[s.path||0]+'</small><h3>'+rank()+' · 声望 '+s.rep+'</h3>家主 '+esc(head().name)+' · 在世 '+alive().length+' 人<p>净值 '+wealth()+' 两 · 传承 '+head().gen+' 代</p><p>点击头像分别安排成员，拖动查看整棵家谱。家主去世时，优先由指定子女继承，再考虑其他亲属。多子分产，现金另扣 8%。</p>'+btn('查看家主','selectMember(s.head)')+' '+btn('时间设置',"openPanel('时间')")
+ if(k==='时间')body=eventSettings()+'<h3>时间流速</h3>每年一月重置行动并结算全家收支。<p>'+ (s.end?'已结束':btn('慢速','setSpeed(1500)')+btn('正常','setSpeed(850)')+btn('快速','setSpeed(180)'))+'</p>'
+ if(k==='家族事件')body=s.queue.map(q=>'<p>'+q.year+' 年 · '+esc(q.text.split(' · ')[0])+' 待揭晓</p>').join('')+journal()
+ if(k==='图鉴')body=block('家族收藏 · '+new Set(s.people.map(c=>c.job)).size+' / 6 个职业',jobs.map(([n],i)=>'<div class="entry">'+n+'　'+(s.people.some(c=>c.job===i)?'已任职':'尚未任职')+'</div>').join(''))+historyPage().split('<section><h3>家族纪事')[0]
+ popup('<div class="between cap"><h2>'+k+'</h2>'+btn('×','modal.close()')+'</div>'+body)
+ if(s.end)modal.querySelectorAll('button[onclick^="run"]').forEach(b=>b.disabled=true)
+ modal.scrollTop=0
+}
+
+
+function popup(body){modal.innerHTML=body;if(!modal.open)modal.showModal()}
+modal.oncancel=e=>{if(active&&s.event)e.preventDefault()}
+function stop(){clearInterval(timer);timer=null}
+function render(){
+ if(s.event||s.end)stop()
+ migrate();assignLooks();ops=options()
+ let saved=true
+ try{localStorage.setItem(key,JSON.stringify(s))}catch{saved=false}
+ board(saved)
+ if(s.event){
+ if(s.event.id>=100){special();eventHeading();return}
+ let {id,cost,chance,delay,reward}=s.event,t=stories[id]
+ popup('<em>'+s.year+' 年　·　'+cities[s.city]+'</em><h2>'+t[0]+'</h2><p>'+t[1]+'。</p>'+btn(t[2]+' −'+cost+' 两<small>'+delay+' 年后 '+chance+'% 获得 '+desc(reward)+'，失败声望−2</small>','resolveEvent(0)',s.cash<cost,'full')+btn(t[4]+'<small>'+attrs[id%4]+'+1 · 健康−4</small>','resolveEvent(1)',false,'full')+btn('暂不介入 · 声望−1','resolveEvent(2)',false,'full'))
+ eventHeading()
+ }}
+function eventHeading(){
+ modal.querySelector('em').textContent=s.year+' 年 '+s.month+' 月 · '+(s.event.id>=100?'家中要事':cities[s.city]+'奇遇')+' · '+head().name
+ modal.insertAdjacentHTML('beforeend','<small>'+(s.remaining?'选择后继续推进余下 '+s.remaining+' 个月':resumeClock?'选择后继续自动推进':'选择后返回家谱')+'</small>')
+ modal.scrollTop=0
+}
+function resolveEvent(i){
+ if(!s.event)return
+ let remaining=s.remaining||0,auto=resumeClock
+ choose(i);if(s.event)return
+ modal.close();resumeClock=false;s.remaining=0
+ if(remaining)tick(remaining)
+ else if(auto){timer=setInterval(tick,speed);render()}
+ else render()
+}
+function files(){
+ stop();render()
+ popup('<h2>家谱典藏</h2><p>本机保留最近一局。开始新家族或导入前，可导出 JSON 备份。</p><div class="row">'+btn('导出存档','download()')+btn('导入存档','importFile()')+btn('新家族','modal.close();create()')+btn('返回','modal.close()')+'</div>')
+}
+function download(){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.download='百年世家-'+s.year+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function importFile(){$('file').click()}
+$('file').onchange=async e=>{
+ let f=e.target.files[0];e.target.value=''
+ if(!f)return
+ if(f.size>5000000)return alert('存档过大')
+ if(local()&&!confirm('导入将替换本机存档，确定继续？'))return
+ loadGame(await f.text())
+}
+function loadGame(raw){
+ let old=s
+ try{
+ let x=JSON.parse(raw)
+ function check(v){if(!v)throw Error()}
+ const num=(v,a=0,b=1e10)=>Number.isSafeInteger(v)&&v>=a&&v<=b
+ const arr=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>num(v,0,m))
+ check(x.path==null||num(x.path,0,2))
+ check(x.v===1&&num(x.year,1860,100000)&&num(x.seed)&&Number.isInteger(x.cash)&&num(x.actions,0,3)&&num(x.rep,0,100)&&Number.isInteger(x.peak)&&x.peak>=0&&typeof x.end==='boolean')
+ check(['city','cycle','mode','sector'].every(k=>num(x[k],0,2))&&arr(x.assets,3,30)&&arr(x.pop,3,1e12))
+ check(Array.isArray(x.people)&&x.people.length<=5000&&num(x.head,0,x.people.length-1))
+ x.people.forEach((p,i)=>check(p.id===i&&typeof p.name==='string'&&num(p.sex,0,1)&&num(p.born,1800,x.year)&&num(p.died,0,x.year)&&num(p.hp,-100,100)&&num(p.gen,1,5000)&&num(p.xp)&&num(p.edu,0,6)&&num(p.job,0,5)&&arr(p.a,4,x.path?Number.MAX_SAFE_INTEGER:12)&&(p.parent===null||num(p.parent,0,i-1))&&(p.mate===null||num(p.mate,0,x.people.length-1))))
+ const valid=e=>e&&Object.entries(e).every(([k,v])=>['cash','hp','rep','0','1','2','3'].includes(k)&&num(v,-1000,1000))
+ check(x.logs.every(a=>Array.isArray(a)&&num(a[0])&&typeof a[1]==='string')&&x.queue.every(q=>num(q.year)&&valid(q.e)&&typeof q.text==='string')&&x.recent.length<=12&&x.recent.every(i=>(num(i,0,43)||num(i,100,99+situations.length))))
+ let e=x.event
+ check(e===null||num(e.id,100,99+situations.length)||num(e.id,0,43)&&num(e.cost)&&num(e.chance)&&num(e.delay)&&valid(e.reward))
+ check(x.month==null||num(x.month,1,12))
+ check(x.rhythm==null||num(x.rhythm,0,2))
+ check(x.untilEvent==null||num(x.untilEvent,1,15))
+ check(x.remaining==null||num(x.remaining,0,11))
+ check(x.focus==null||num(x.focus,0,x.people.length-1))
+ check(x.people.every((p,i)=>(p.left==null||num(p.left,0,3))&&(p.link==null||num(p.link,0,i-1))&&p.gen<=300))
+ check(x.label==null||typeof x.label==='string')
+ s=x;migrate();assignLooks();ops=options();historyPage();modal.close();active=true;page=0;render()
+ }catch{s=old;alert('无法读取存档，请使用本版本导出的完整 JSON 文件。')}
+}
+paint();create()
+</script></html>
