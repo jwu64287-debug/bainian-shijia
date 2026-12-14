@@ -102,7 +102,7 @@ function start(name,sex,b,a,seed){
 const paths=['普通模式','逆天改命','作弊模式']
 const abilityLimit=()=>s.path?Number.MAX_SAFE_INTEGER:12
 
-const head=()=>s.people[s.head],age=p=>(p.died||s.year)-p.born,alive=()=>s.people.filter(p=>!p.died),mate=()=>s.people[head().mate],kids=(p=head())=>alive().filter(k=>k.parent===p.id)
+const head=()=>s.people[s.head],age=p=>(p.died||p.departed||s.year)-p.born,alive=()=>s.people.filter(p=>!p.died&&!p.departed),mate=()=>s.people[head().mate],kids=(p=head())=>alive().filter(k=>k.parent===p.id)
 const actor=()=>s.people[s.focus]&&!s.people[s.focus].died?s.people[s.focus]:head()
 const spouse=p=>s.people[p.mate]
 const anchor=p=>p.id===0||p.parent!==null?p:s.people[p.link]||p
@@ -117,17 +117,32 @@ function person(name,sex,years,a,parent,gen){
  let p={left:3,id:s.people.length,name,sex,born:s.year-years,a,parent,gen,hp:95,edu:0,job:0,xp:0,mate:null,died:0}
  s.people.push(p);return p
 }
-function marry(){
+const traditional=()=>s.year<1930
+const partners=h=>alive().filter(p=>p.link===h.id&&p.bond)
+const annualSupport=p=>p.bond&&!s.people[p.link].died?(p.bond==='妾室'?30:65):0
+const supportCost=()=>alive().reduce((n,p)=>n+annualSupport(p),0)
+function marry(extra=false){
  let h=actor(),m=person(pick([... '陈许周吴顾谢沈陆温叶林'])+pick(names),1-h.sex,Math.max(18,Math.min(47,age(h)+pick([-3,0,2]))),Array.from({length:4},()=>pick([3,4,5,6,7,8])),null,h.gen)
- m.link=h.id;h.mate=m.id;m.mate=h.id;log(h.name+'与'+m.name+'成婚，共掌家计。')
+ m.link=h.id
+ if(extra){
+ m.bond=traditional()?'妾室':'伴侣'
+ s.rep=cap(s.rep-(traditional()?2:8))
+ log(h.name+(traditional()?'纳妾 · ':'包养 · ')+m.name+'，每年另付 '+annualSupport(m)+' 两。')
+ }else{h.mate=m.id;m.mate=h.id;log(h.name+'与'+m.name+'成婚，共掌家计。')}
 }
-function birth(adopt){
- let h=actor(),m=spouse(h)
+function separate(h,m){
+ if(!m.bond){h.mate=null;m.mate=null}
+ m.departed=s.year
+ s.rep=cap(s.rep-(m.bond?3:8))
+ log(h.name+'与'+m.name+'解除关系，子女留在族中。')
+}
+function birth(adopt,m=spouse(actor())){
+ let h=actor()
  if(!adopt&&rand()>.78){log('本年未能添丁。');return}
  let a=h.a.map((x,i)=>cap(round(adopt?3+rand()*5:(x+m.a[i])/2+rand()*4-2),abilityLimit()))
  let p=person(anchor(h).name[0]+pick(names),pick([0,1]),adopt?6:0,a,anchor(h).id,h.gen+1)
- p.other=adopt?(m?.id??null):(h===anchor(h)?m.id:h.id);p.adopt=adopt
- log((adopt?'收养':'诞下')+(p.sex?'女儿':'儿子')+p.name+'。')
+ p.other=h===anchor(h)?(m?.id??null):h.id;p.adopt=adopt
+ log(h.name+(m?'与'+m.name:'')+(adopt?'收养':'诞下')+(p.sex?'女儿':'儿子')+p.name+'。')
 }
 function life(){
  let h=head()
@@ -168,6 +183,7 @@ function ledger(){
  let wage=salary(p),others=alive().filter(k=>k.id!==p.id)
  let family=others.reduce((sum,k)=>sum+salary(k),0)+(alive().every(k=>age(k)<18)?30:0)
  let cost=round(((adult?41:16)+others.reduce((n,k)=>n+(age(k)<18?16:36),0))*(1+.31*s.city)+(home?0:10+s.city*7)+Math.max(0,-s.cash)*.08+Math.max(0,wealth()-1200)*.035)
+ cost+=supportCost()
  let rent=round(Math.max(0,home-1)*(15+6*s.city+c*5)+stock*(4+6*c))
  let profit=round(biz*( (32+p.a[3]*3+s.rep*.15)*t[4]*[.86,1,1.1][s.sector]*(1+s.city*.1)*(1+(s.mode-1)*.24)*(1+c*[.22,.54,.85][s.sector]*(.5+s.mode*.55))-39-biz*3 ))
  let tax=round(Math.max(0,wage+profit+rent+family)*(t[3]+(wealth()>3000?.08:0)))
@@ -336,6 +352,9 @@ function setup(){
  scenario(()=>s.month>=4&&s.month<=6,'青梅时节','雨水来得早，果农愁着一园青梅卖不出去。',['收来酿酒',{cash:-22},{cash:39}],['帮忙找买主',{hp:-2,3:1}])
  scenario(()=>s.month>=7&&s.month<=9,'秋试借宿','两名赶考的书生错过了渡船，想借一晚灯火温书。',['留宿论学',{hp:-3,1:1}],['送去客栈',{cash:-9},{rep:5}])
  scenario(()=>s.month>=10,'围炉夜话','大雪封渡，老船工带来一张标满暗礁的旧水图。',['出钱买图',{cash:-12},{3:1,cash:15}],['请他吃顿热饭',{cash:-4,rep:2}])
+ scenario(()=>partners(head()).some(p=>p.bond==='妾室'),'内宅分账','几房为日常用度争执，管家请你定下规矩。',['各房另立账册',{cash:-18,rep:3}],['亲自逐项核账',{hp:-4,3:1}])
+ scenario(()=>partners(head()).some(p=>p.bond==='伴侣'),'一张汇款单','家人发现了一笔长期汇款，要求说清这笔开支。',['公开账目',{rep:-4,hp:3}],['另备家庭储金',{cash:-55,rep:2}])
+ scenario(()=>s.people.some(p=>p.departed&&p.link===s.head&&s.year-p.departed<=3),'离户后的来信','昔日家人来信，请你寄回留在老宅的物件。',['托人送还',{cash:-8,rep:2}],['亲自送还',{hp:-3,rep:4}])
 }
 setup()
 function contextual(){
@@ -360,6 +379,14 @@ function options(){
  list[id]={title:title+(cost>0?' −'+cost+'两':''),cost,fn,can:ok&&(!cost||cost<=s.cash)&&points<=(h.left??s.actions)&&!h.died,points}
  }
  add('marry','结亲',45,marry,adult&&!m&&anchor(h)===h)
+ if(anchor(h)===h){
+ if(!traditional()||!h.sex)add('extra',traditional()?'纳妾':'包养',traditional()?65:120,()=>marry(true),adult&&(!traditional()||!!m)&&partners(h).length<3)
+ if(m)add('divorce',traditional()&&!h.sex?'休妻':'离婚',40,()=>separate(h,m),adult)
+ for(let k of partners(h)){
+ add('part'+k.id,k.bond==='妾室'?'遣散':'结束包养',25,()=>separate(h,k))
+ add('child'+k.id,'尝试生育',20,()=>birth(false,k),adult&&age(h.sex?h:k)<=45&&kids(h).length<6)
+ }
+ }
  add('birth','尝试生育',20,()=>birth(false),!!m&&age(h.sex?h:m)<=45&&kids(anchor(h)).length<6)
  add('adopt','收养',50,()=>birth(true),(anchor(h)===h||!!m)&&age(h)>=24&&kids(anchor(h)).length<6)
  add('rest','调养',18,()=>effectsFor(h,{hp:12}),h.hp<100)
@@ -520,8 +547,8 @@ function nodeCard(p){
  return btn(portrait(p)+'<i>'+age(p)+'</i><strong>'+esc(p.name)+'</strong><span>'+(p.died?'已故':age(p)<18?'成长中':'+'+salary(p)+'/年')+'</span>'+(p===head()?'<u>家主</u>':p.id===s.heir?'<u>继承</u>':''),'selectMember('+p.id+')',false,'face p'+p.id+(p===actor()?' picked':'')+(p.died?' gone':''))
 }
 function tree(p){
- let mates=s.people.filter(k=>k.link===p.id),children=s.people.filter(k=>k.parent===p.id)
- return '<div class="branch"><div class="couple">'+nodeCard(p)+mates.map(k=>'<b>◇</b>'+nodeCard(k)).join('')+'</div>'+(children.length?'<div class="children">'+children.map(tree).join('')+'</div>':'')+'</div>'
+ let mates=s.people.filter(k=>k.link===p.id&&!k.departed),children=s.people.filter(k=>k.parent===p.id)
+ return '<div class="branch"><div class="couple">'+nodeCard(p)+mates.map(k=>'<small style="writing-mode:vertical-rl;color:#a5402d">'+(k.bond||'配偶')+'</small>'+nodeCard(k)).join('')+'</div>'+(children.length?'<div class="children">'+children.map(tree).join('')+'</div>':'')+'</div>'
 }
 function board(saved){
  assignLooks();document.body.classList.add('playing');fitViewport()
@@ -591,18 +618,36 @@ function selectMember(id){
 }
 function run(id){
  if(!ops[id]?.can||s.end)return
+ if(id==='divorce'||id.startsWith('part')){
+ let m=id==='divorce'?spouse(actor()):s.people[+id.slice(4)]
+ if(!confirm('确定与'+m.name+'解除关系？将支付 '+ops[id].cost+' 两，声望减少 '+(m.bond?3:8)+'。对方离户，子女保留继承权。'))return
+ }
  let y=modal.scrollTop
  act(id);render();openPanel(panel);modal.scrollTop=y
+}
+function parentage(c){
+ let names=[s.people[c.parent],s.people[c.other]].filter(Boolean)
+ return names.length?'<small>'+(c.adopt?'养亲':'双亲')+' · '+names.map(q=>esc(q.name)+(q.departed?'（已离户）':'')).join('、')+'</small>':''
+}
+function relationships(p){
+ let root=anchor(p),m=spouse(p)
+ let h='<hr><h3>婚姻与家室</h3>'+parentage(p)
+ if(root!==p)return h+'<p>'+esc(root.name)+'的'+(p.bond||'配偶')+'</p>'+(!root.died?btn('管理家室','selectMember('+root.id+')'):'<small>对方已故</small>')
+ h+='<div class="entry">配偶 · '+(m?esc(m.name)+'　'+action('divorce'):'无')+'</div>'
+ if(ops.extra)h+='<p>'+action('extra')+'</p><small>'+(traditional()?'已婚男性可纳妾，声望 −2，每年另付 30 两。':'成年可包养，声望 −8，每年另付 65 两。')+'最多同时三人。'+(m?'上方生育按钮对应配偶。':'')+'</small>'
+ for(let q of partners(p))h+='<div class="entry"><b>'+q.bond+' · '+esc(q.name)+'</b><small>'+age(q)+' 岁 · 每年另付 '+annualSupport(q)+' 两</small><div class="row">'+action('child'+q.id)+action('part'+q.id)+'</div></div>'
+ for(let q of s.people.filter(q=>q.link===p.id&&q.departed))h+='<small>'+q.departed+' 年离户 · '+(q.bond||'原配偶')+' '+esc(q.name)+'</small>'
+ return h
 }
 function openPanel(k){
  stop();render();panel=k
  let p=actor(),l=ledger(),family=anchor(p)
  let body=''
- if(k==='人物')body='<div class="profile">'+portrait(p)+'<div><b>'+title(p)+'</b><small>第 '+p.gen+' 代 · '+(age(p)<18?'未成年':jobs[p.job][0])+' · 学历 '+p.edu+'</small>健康 '+p.hp+'　行动 '+p.left+'/3</div></div>'+meters(p.a)+'<div class="row">'+['study','rest','work','aid','marry','birth','adopt'].map(action).join('')+btn('职业与训练',"openPanel(\'职业\')",false,'primary')+'</div><p>配偶 · '+(spouse(p)?esc(spouse(p).name):'无')+'</p><small>18 岁可结亲，女方 45 岁前生育成功率 78%。24 岁起可收养。每人每年 3 次行动，财产全家共享。</small>'+kids(family).map(c=>'<div class="entry">'+title(c)+' '+action('teach'+c.id)+(family===head()?action('heir'+c.id):'')+'</div>').join('')+'<p>'+esc(s.logs[0]?.[1]||'')+'</p>'+btn('切换成员',"openPanel('成员')")
+ if(k==='人物')body='<div class="profile">'+portrait(p)+'<div><b>'+title(p)+'</b><small>第 '+p.gen+' 代 · '+(age(p)<18?'未成年':jobs[p.job][0])+' · 学历 '+p.edu+'</small>健康 '+p.hp+'　行动 '+p.left+'/3</div></div>'+meters(p.a)+'<div class="row">'+['study','rest','work','aid','marry','birth','adopt'].map(action).join('')+btn('职业与训练',"openPanel(\'职业\')",false,'primary')+'</div>'+relationships(p)+'<small>18 岁可结亲，女方 45 岁前生育成功率 78%。24 岁起可收养。每人每年 3 次行动，财产全家共享。</small>'+kids(family).map(c=>'<div class="entry">'+title(c)+parentage(c)+' '+action('teach'+c.id)+(family===head()?action('heir'+c.id):'')+'</div>').join('')+'<p>'+esc(s.logs[0]?.[1]||'')+'</p>'+btn('切换成员',"openPanel('成员')")
  if(k==='成员')body=alive().map(c=>btn(title(c)+'　'+(age(c)>=18?jobs[c.job][0]:'成长中')+'<small>行动 '+c.left+'/3 · 年薪 '+salary(c)+' 两</small>','selectMember('+c.id+')',false,'full')).join('')
  if(k==='职业')body=btn('当前 · '+esc(p.name)+'　切换',"openPanel('成员')")+'　行动 '+p.left+'/3'+career()
  if(k==='产业')body='由 '+esc(p.name)+' 操作 · 行动 '+p.left+'/3'+market()+btn('查看账房',"openPanel('账房')")
- if(k==='账房')body=Object.values(l).map((v,i)=>'<div class="between entry">'+['家主年薪','其余成员收入及补助','家庭开支','租金与股息','企业盈亏','税款','预计年结余'][i]+'<b>'+([2,5].includes(i)?'−':'')+v+' 两</b></div>').join('')+'<p>每年一月结算。净值超过 1200 两的部分按年收取 3.5% 维护费。</p>'
+ if(k==='账房')body=Object.values(l).map((v,i)=>'<div class="between entry">'+['家主年薪','其余成员收入及补助','家庭开支','租金与股息','企业盈亏','税款','预计年结余'][i]+'<b>'+([2,5].includes(i)?'−':'')+v+' 两</b></div>').join('')+'<p>家庭开支含家室供养 '+supportCost()+' 两。每年一月结算。净值超过 1200 两的部分按年收取 3.5% 维护费。</p>'
  if(k==='家族概况')body='<small>'+paths[s.path||0]+'</small><h3>'+rank()+' · 声望 '+s.rep+'</h3>家主 '+esc(head().name)+' · 在世 '+alive().length+' 人<p>净值 '+wealth()+' 两 · 传承 '+head().gen+' 代</p><p>点击头像分别安排成员，拖动查看整棵家谱。家主去世时，优先由指定子女继承，再考虑其他亲属。多子分产，现金另扣 8%。</p>'+btn('查看家主','selectMember(s.head)')+' '+btn('时间设置',"openPanel('时间')")
  if(k==='时间')body=eventSettings()+'<h3>时间流速</h3>每年一月重置行动并结算全家收支。<p>'+ (s.end?'已结束':btn('慢速','setSpeed(1500)')+btn('正常','setSpeed(850)')+btn('快速','setSpeed(180)'))+'</p>'
  if(k==='家族事件')body=s.queue.map(q=>'<p>'+q.year+' 年 · '+esc(q.text.split(' · ')[0])+' 待揭晓</p>').join('')+journal()
@@ -622,6 +667,7 @@ function fitViewport(){
 window.visualViewport?.addEventListener('scroll',fitViewport)
 window.visualViewport?.addEventListener('resize',fitViewport)
 window.addEventListener('resize',fitViewport)
+
 
 function popup(body){modal.innerHTML=body;if(!modal.open)modal.showModal()}
 modal.oncancel=e=>{if(active&&s.event)e.preventDefault()}
@@ -690,6 +736,8 @@ function loadGame(raw){
  check(x.focus==null||num(x.focus,0,x.people.length-1))
  check(x.people.every((p,i)=>(p.left==null||num(p.left,0,3))&&(p.link==null||num(p.link,0,i-1))&&p.gen<=300))
  check(x.label==null||typeof x.label==='string')
+ check(x.people.every(p=>(p.bond==null||(['妾室','伴侣'].includes(p.bond)&&num(p.link,0,p.id-1)&&p.parent===null&&p.mate===null))&&(p.departed==null||num(p.departed,1860,x.year)&&p.parent===null&&p.mate===null&&p.id!==x.head)))
+ check(!x.people[x.focus??x.head].departed)
  s=x;migrate();assignLooks();ops=options();historyPage();modal.close();active=true;page=0;render()
  }catch{s=old;alert('无法读取存档，请使用本版本导出的完整 JSON 文件。')}
 }
