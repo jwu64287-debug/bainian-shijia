@@ -171,6 +171,7 @@ function life(){
  if(p.mate!==null)s.people[p.mate].mate=null
  }
  }
+ for(const p of s.people)if(p!==h&&p.died===s.year&&purse(p))inheritPrivate(p)
  if(h.died)succeed(h)
 }
 
@@ -190,7 +191,7 @@ function estate(h=head()){
  const chosen=children.find(c=>c.id===h.successor)
  const next=chosen||children.find(k=>!k.outside)
  const custom=children.some(c=>h.will?.[c.id]>0)
- const total=Math.max(0,wealth()-round(Math.max(0,s.cash)*.08))
+ const total=Math.max(0,wealth()+purse(h)-round(Math.max(0,s.cash+purse(h))*.08))
  let portions=children.map(c=>({c,w:custom?(h.will[c.id]||0):birthWeight(c)}))
  let sum=portions.reduce((n,r)=>n+r.w,0),left=total
  for(let r of portions){r.amount=Math.floor(total*(r.w/sum));left-=r.amount}
@@ -198,6 +199,7 @@ function estate(h=head()){
  return {next,chosen,portions,custom,total,sum}
 }
 function succeed(h){
+ s.cash+=purse(h);h.savings=0
  const plan=estate(h)
  let next=plan.next||homeMembers().filter(p=>p.parent!==null).sort((a,b)=>b.gen-a.gen||birthWeight(b)-birthWeight(a))[0]||homeMembers()[0]||alive()[0]
  if(!next){s.end=true;log('后继无人，家谱在此合卷。');return}
@@ -206,7 +208,7 @@ function succeed(h){
  for(let {c,amount} of plan.portions){
  if(c!==next){
  for(let i of [1,0,2])while(s.cash<amount&&s.assets[i]){s.assets[i]--;s.cash+=prices()[i]}
- s.cash-=amount;c.reserve=(c.reserve||0)+amount
+ s.cash-=amount;c.reserve=(c.reserve||0)+amount;c.savings=purse(c)+amount
  }
  log(originOf(c)+' '+c.name+' 分得 '+amount+' 两'+(c===next?'（留在家业）':'（个人分产）'))
  }
@@ -222,41 +224,179 @@ function partnerOf(p){
  if(p.bond){let q=anchor(p);return !q.died&&!q.departed&&q!==p?q:null}
  return spouse(p)
 }
-function birthBlock(p,q){
+function birthBlock(p,q,budget=s.cash){
  if(!q||p.died||q.died||q.departed)return '暂无在世伴侣'
  if(age(p)<18||age(q)<18)return '双方须成年'
  if(age(p.sex?p:q)>45)return '女方已超过 45 岁'
  if(kids(anchor(p)).filter(c=>c.other===(anchor(p)===p?q:p).id).length>=6)return '双方已有六名在世子女'
- if(s.cash<20)return '现银不足 20 两'
+ if(budget<20)return '现银不足 20 两'
  if(!p.left)return '本年行动已用完'
  return ''
 }
-function households(){
- let count=homeMembers().length
- for(const p of alive()){
- if(p===head()||p.left===0)continue
- const y=age(p)
- if(y>=18&&y<68){
- const j=jobs.findLastIndex(([,w,i,n,e,t])=>p.a[i]>=n&&p.edu>=e&&(!t||s.year>=t))
- if(j>p.job){p.job=j;p.xp=0;log(p.name+'自行转职为'+jobs[j][0])}
- if(y<32&&p.edu<6&&rand()<.24){p.edu++;p.a[1]=cap(p.a[1]+1,abilityLimit())}
+
+const purse=p=>p?.savings||0
+function noteAI(p,text){
+ p.diary=[s.year+'年'+s.month+'月 · '+text,...(p.diary||[]).slice(0,4)]
+}
+function transferAI(p,q,n,why){
+ if(n<=0)return
+ p.savings-=n
+ if(q===head())s.cash+=n
+ else {q.savings=purse(q)+n;noteAI(q,'收到'+p.name+why+' '+n+' 两')}
+ noteAI(p,why+q.name+' '+n+' 两')
+}
+// Settle before the common balance changes the family's spending tier.
+function settleAI(commit=true){
+ const balances=new Map()
+ const members=alive()
+ let paid=0
+ for(const p of members){
+ if(p===head()||age(p)<18)continue
+ const delta=salary(p)-(p.outside?expenses(p).total:remit(p))
+ balances.set(p,Math.max(0,purse(p)+delta))
+ if(commit&&delta)noteAI(p,'年薪扣除上交与生活费，个人结余 '+delta+' 两')
  }
- if(p.hp<55&&rand()<.4)p.hp=cap(p.hp+4)
- if(p.outside||anchor(p)!==p||y<21||y>45||p===anchor(head())||count>=24||s.cash<130)continue
- if(!spouse(p)&&rand()<.22){
+ for(const c of members){
+ if(age(c)>=18||c===head())continue
+ const parents=[s.people[c.parent],s.people[c.other]].filter(p=>p&&p!==head()&&!p.died&&!p.departed&&!!p.outside===!!c.outside)
+ if(!parents.length)continue
+ const share=Math.ceil(expenses(c).total*(c.outside?1:.6)/parents.length)
+ for(const p of parents){
+ const cost=Math.min(share,balances.get(p)||0)
+ if(!cost)continue
+ balances.set(p,balances.get(p)-cost)
+ if(!c.outside)paid+=cost
+ if(commit)noteAI(p,'负担'+c.name+'的生活费 '+cost+' 两')
+ }
+ }
+ if(commit)for(const [p,n] of balances)p.savings=n
+ return paid
+}
+function careerPlan(p){
+ let best=p.job,pay=salary(p),goal=p.job,score=pay
+ for(let j=0;j<jobs.length;j++){
+ const [,w,i,n,e,t]=jobs[j]
+ if(t>s.year||j===p.job)continue
+ const steps=Math.max(0,e-p.edu)+Math.max(0,n-p.a[i]-(i===1?Math.max(0,e-p.edu):0))
+ const income=salary({...p,job:j,xp:0})
+ if(!steps&&income>pay){pay=income;best=j}
+ const value=income-steps*7
+ if(value>score){goal=j;score=value}
+ }
+ return {best,goal}
+}
+function familyAI(p,room){
+ const y=age(p),m=spouse(p)
+ if(anchor(p)!==p||anchor(head())===p||y<20+p.id%4||y>55||!room)return false
+ if(m&&!!m.outside!==!!p.outside)return false
+ if(!m){
  const daughter=p.sex&&p.parent!==null
- const join=daughter&&(p.preferJoin||!kids(s.people[p.parent]).some(k=>k!==p&&!k.outside)||estate().next===p)
- s.cash-=join?75:45;marry(false,p);count++
- if(join){spouse(p).joined=true;log(p.name+'招婿，夫妻留在本家。')}
- else if(daughter){p.outside=true;spouse(p).outside=true;log(p.name+'出嫁，夫妻另立门户。')}
+ const join=daughter&&!p.outside&&(p.preferJoin||!kids(s.people[p.parent]).some(k=>k!==p&&!k.outside)||estate().next===p)
+ const fee=join?75:45
+ p.goal=(join?'筹备招婿':'筹备婚事')+' · '+fee+' 两'
+ if(purse(p)<fee)return true
+ p.savings-=fee;p.left--;marry(false,p)
+ const q=spouse(p)
+ if(join){q.joined=true;log(p.name+'招婿，夫妻留在本家。')}
+ else if(daughter||p.outside){p.outside=q.outside=true;log(p.name+'夫妻另立门户。')}
+ p.familyYear=s.year
+ noteAI(p,'与'+q.name+'成婚，自付 '+fee+' 两');noteAI(q,'与'+p.name+'成婚')
+ return true
  }
- else if(spouse(p)&&kids(p).length<2&&!birthBlock(p,spouse(p))&&rand()<.18){
- s.cash-=20;birth(false,spouse(p),p);count++
+ if(p.familyYear===s.year||!m.left||p.hp<50||m.hp<50||age(p.sex?p:m)>45||age(m)<18)return false
+ const children=kids(p)
+ if(children.length>=2||children.some(k=>age(k)<3)||birthBlock(p,m,Infinity))return false
+ const need=32+children.length*24
+ p.goal='夫妻攒钱育儿 · '+need+' 两'
+ if(purse(p)+purse(m)<need)return true
+ const contribution=Math.min(20,Math.max(20-purse(m),Math.round(20*purse(p)/(purse(p)+purse(m)))))
+ p.savings=purse(p)-contribution;m.savings=purse(m)-(20-contribution)
+ p.familyYear=s.year;p.left--;m.left--
+ const before=s.people.length
+ birth(false,m,p)
+ const child=s.people[before]
+ if(child&&p.outside)child.outside=true
+ const outcome=child?'迎来'+child.name:'本年未能添丁'
+ noteAI(p,outcome+'，出资 '+contribution+' 两');noteAI(m,outcome+'，出资 '+(20-contribution)+' 两')
+ return true
+}
+function inheritPrivate(p){
+ const family=kids(p).filter(c=>!!c.outside===!!p.outside)
+ const survivor=partnerOf(p)
+ if(!family.length&&survivor&&!survivor.died&&!!survivor.outside===!!p.outside)family.push(survivor)
+ if(!family.length)return
+ let weights=family.map(q=>p.will?.[q.id]||0)
+ if(!weights.some(Boolean))weights=family.map(birthWeight)
+ const sum=weights.reduce((a,b)=>a+b,0),total=purse(p)
+ const amounts=weights.map(w=>Math.floor(total*w/sum))
+ amounts[weights.findIndex(Boolean)]+=total-amounts.reduce((a,b)=>a+b,0)
+ family.forEach((q,i)=>transferAI(p,q,amounts[i],'遗赠'))
+}
+function monthlyAI(){
+ const members=alive(),initialCount=s.people.length
+ let home=members.filter(p=>!p.outside).length
+ for(const p of members){
+ if(p===head()||age(p)<6)continue
+ const y=age(p)
+ if(y<18){
+ if(y>=8&&s.month===1+p.id%12&&y%2===0&&p.left){
+ const i=p.a[0]<5?0:p.a[1]<8?1:p.a[3]<9?3:2
+ if(p.a[i]<abilityLimit()){p.a[i]++;p.left--;noteAI(p,'课余研习，'+attrs[i]+' +1')}
+ }
+ p.goal='读书成长';continue
+ }
+ // Stagger routine reviews across the year. Emergencies take priority.
+ if(s.month%3!==p.id%3&&p.hp>=45&&purse(p)>=12)continue
+ const m=spouse(p)
+ const parents=[s.people[p.parent],s.people[p.other]].filter(q=>q&&!q.died&&!q.departed)
+ if(p.careYear!==s.year&&parents.length){
+ const elder=parents.sort((a,b)=>a.hp-b.hp||(a.id===p.lastElder?1:b.id===p.lastElder?-1:age(b)-age(a)))[0]
+ if(elder.hp<60||age(elder)>=60||s.month>=9){
+ const gift=Math.min(elder.hp<60?12:5,Math.max(0,purse(p)-24))
+ if(gift&&!!elder.outside===!!p.outside)transferAI(p,elder,gift,'孝敬')
+ else noteAI(p,'探望'+elder.name)
+ if(elder.hp<60&&elder.nursed!==s.year){elder.hp=cap(elder.hp+3);elder.nursed=s.year}
+ p.careYear=s.year;p.lastElder=elder.id
+ }
+ }
+ if(!p.left)continue
+ if(p.hp<60&&p.restYear!==s.year){
+ const paid=purse(p)>=18
+ if(paid)p.savings-=18
+ p.hp=cap(p.hp+(paid?12:4));p.restYear=s.year;p.left--;p.goal='调养身体'
+ noteAI(p,paid?'就医 −18 两，健康 +12':'休养，健康 +4');continue
+ }
+ const {best,goal}=careerPlan(p)
+ if(best!==p.job){
+ p.job=best;p.xp=0;p.left--;p.goal='积累工龄'
+ noteAI(p,'转任'+jobs[best][0]+'，预计年薪 '+salary(p)+' 两');log(p.name+'自行转职为'+jobs[best][0]);continue
+ }
+ if(m&&m!==head()&&!!m.outside===!!p.outside&&purse(m)<18&&purse(p)>=48&&p.helpYear!==s.year){
+ transferAI(p,m,18-purse(m),'接济');p.helpYear=s.year
+ }
+ const before=s.people.length,wasHome=!p.outside,left=p.left
+ const saving=familyAI(p,p.outside?members.length+s.people.length-initialCount-home<18:home<24)
+ if(left!==p.left){
+ if(wasHome)home+=p.outside?-1:s.people.length-before
+ p.goal=spouse(p)?"照顾家人":"积攒家用"
+ continue
+ }
+ const [,,k,n,e]=jobs[goal],study=p.edu<e
+ const i=study?1:p.a[k]<n?k:p.a[0]<7?0:jobs[p.job][2]
+ const cost=study?Math.max(10,30+10*p.edu-era()[5]*8):24
+ const train=y<65&&(study||p.a[i]<Math.min(12,abilityLimit()))&&s.year-(p.trainYear||0)>=2
+ if(!saving)p.goal=train?'进修 · '+jobs[goal][0]:'积攒家用'
+ if(!saving&&train&&purse(p)>=cost+12){
+ p.savings-=cost;p.left--;p.trainYear=s.year
+ if(study)p.edu++
+ const added=p.a[i]<abilityLimit()
+ if(added)p.a[i]++
+ noteAI(p,(study?'学历 +1 ':'')+(added?attrs[i]+' +1':'')+'，花费 '+cost+' 两')
+ }else if((saving||purse(p)<(train?cost+12:32))&&y<70&&p.hp>55){
+ p.savings=purse(p)+12;p.hp-=2;p.left--;noteAI(p,'接短工 +12 两，健康 −2')
  }
  }
 }
-
-
 
 const jobs=[['短工',44,0,0,0],['匠师',75,2,5,1],['掌柜',94,3,6,2],['教员',101,1,6,4],['工程师',141,1,8,5,1880],['金融经理',158,3,9,5,1905]]
 const sectors=['粮食','纺织','航运'],modes=['保守','常规','扩张'],goods=['宅产','商股','企业']
@@ -279,7 +419,7 @@ function remit(p){
  let wage=salary(p),base=expenses(p).total-annualSupport(p)
  return wage<=base?wage:base+round((wage-base)*(p.link===s.head||p.parent===s.head?.28:.075))
 }
-function ledger(){
+function ledger(paid=settleAI(false)){
  let p=head(),[home,stock,biz]=s.assets,c=s.cycle-1,t=era(),adult=age(p)>=18
  let wage=salary(p),others=homeMembers().filter(k=>k.id!==p.id)
  let family=others.reduce((sum,k)=>sum+remit(k),0)+(homeMembers().every(k=>age(k)<18)?30:0)
@@ -287,7 +427,7 @@ function ledger(){
  let rent=round(Math.max(0,home-1)*(15+6*s.city+c*5)+stock*(4+6*c))
  let profit=round(biz*( (32+p.a[3]*3+s.rep*.15)*t[4]*[.86,1,1.1][s.sector]*(1+s.city*.1)*(1+(s.mode-1)*.24)*(1+c*[.22,.54,.85][s.sector]*(.5+s.mode*.55))-39-biz*3 ))
  let tax=round(Math.max(0,wage+profit+rent+family)*(t[3]+(wealth()>3000?.08:0)))
- return {wage,family,cost,rent,profit,tax,net:wage+family+rent+profit-cost-tax}
+ return {wage,family,cost,rent,profit,tax,paid,net:wage+family+rent+profit-cost-tax+paid}
 }
 function effects(e){effectsFor(head(),e)}
 function effectsFor(headPerson,e){
@@ -299,8 +439,8 @@ function effectsFor(headPerson,e){
  }}
 function year(){
  if(s.end||s.event)return
- let l=ledger(),old=rank();s.cash+=l.net;s.lastNet=l.net;s.lastCost=l.cost;log((s.year)+' 年结账 · 日常开支 '+l.cost+' 两，税款 '+l.tax+' 两，结余 '+l.net+' 两。');s.peak=Math.max(s.peak,wealth())
- households()
+ let paid=settleAI(),l=ledger(paid),old=rank();s.lastPaid=paid;s.cash+=l.net;s.lastNet=l.net;s.lastCost=l.cost;log((s.year)+' 年结账 · 日常开支 '+l.cost+' 两，税款 '+l.tax+' 两，结余 '+l.net+' 两。');s.peak=Math.max(s.peak,wealth())
+ if(paid)log("父母从私房补贴本家育儿费 "+paid+" 两。")
  for(let p of alive()){if(age(p)>=18)p.xp++;p.left=3}
  world();s.actions=3
  for(let q of s.queue.filter(q=>q.year<=s.year)){effects(q.e);log(q.text+' · '+desc(q.e))}
@@ -373,6 +513,7 @@ function moveMonths(n){
  if(!s.untilEvent)scheduleEvent(true)
  let original=s.head,focus=actor().id
  for(let i=1;i<=n;i++){
+ monthlyAI()
  if(++s.month>12){s.month=1;year()}
  if(!s.end&&historyDates.has(historyKey())&&s.history?.[historyKey()]==null){
  s.event={id:historyKey()};s.remaining=original===s.head?n-i:0;return
@@ -770,6 +911,7 @@ function inspectMember(p){
  let pair=q===h||partnerOf(h)===p
  let id=p.bond&&p.link===h.id?'child'+p.id:'birth'
  let body='<div class="profile">'+portrait(p)+'<div><b>'+title(p)+'</b><small>'+originOf(p)+' · 自动托管 · '+(age(p)<18?'成长中':jobs[p.job][0])+'</small>健康 '+p.hp+' · 学历 '+p.edu+'</div></div>'+parentage(p)+meters(p.a)
+ body+='<div class="entry"><div class="between"><b>托管近况</b><b>私房 '+purse(p)+' 两</b></div><p>'+esc(p.goal||(age(p)<18?'读书成长':'安排生活'))+'</p><small>年薪 '+salary(p)+' 两 · 年用 '+expenses(p).total+' 两 · 余下行动 '+p.left+'/3</small>'+(p.diary||[]).map(t=>'<small>'+esc(t)+'</small>').join('')+'</div>'
  if(p.reserve)body+='<p>历次个人分产 '+p.reserve+' 两（已分出家业）</p>'
  if(pair&&!s.end)body+='<p>与主角 '+esc(h.name)+' 生育</p>'+action(id)+'<small>'+(birthBlock(h,p)||'消耗主角 1 次行动，成功率 78%')+'</small>'
  if(p.house)body+='<p>出身 · '+esc(p.house)+'</p>'
@@ -848,10 +990,10 @@ function openPanel(k){
  let p=actor(),l=ledger(),family=anchor(p)
  let body=''
  if(k==='人物')body='<div class="profile">'+portrait(p)+'<div><b>'+title(p)+'</b><small>第 '+p.gen+' 代 · '+(age(p)<18?'未成年':jobs[p.job][0])+ ' · 学历 '+p.edu+' · '+originOf(p)+'</small>健康 '+p.hp+'　行动 '+p.left+'/3</div></div>'+meters(p.a)+willButton()+'<div class="row">'+['study','rest','work','aid','marry','birth','adopt'].map(action).join('')+btn('职业与训练',"openPanel(\'职业\')",false,'primary')+'</div><small>'+birthBlock(p,partnerOf(p))+'</small>'+relationships(p)+'<small>18 岁可结亲，女方不超过 45 岁时成功率 78%，每对最多六名在世子女。24 岁起可收养。主角每年 3 次行动，其他人自动生活。</small>'+kids(p).map(c=>'<div class="entry">'+title(c)+parentage(c)+' '+action('teach'+c.id)+'</div>').join('')+'<p>'+esc(s.logs[0]?.[1]||'')+'</p>'+btn('切换成员',"openPanel('成员')")
- if(k==='成员')body=willButton()+alive().map(c=>btn(title(c)+' · '+originOf(c)+(c===head()?'（主角）':c.outside?'（已分户）':'（托管）')+'　'+(age(c)>=18?jobs[c.job][0]:'成长中')+'<small>行动 '+c.left+'/3 · 年薪 '+salary(c)+' 两</small>','selectMember('+c.id+')',false,'full')).join('')
+ if(k==='成员')body=willButton()+alive().map(c=>btn(title(c)+' · '+originOf(c)+(c===head()?'（主角）':c.outside?'（已分户）':'（托管）')+'　'+(age(c)>=18?jobs[c.job][0]:'成长中')+'<small>行动 '+c.left+'/3 · 年薪 '+salary(c)+' 两'+(c===p?'':' · 私房 '+purse(c)+' 两</small><small>'+esc(c.goal||'安排生活'))+'</small>','selectMember('+c.id+')',false,'full')).join('')
  if(k==='职业')body=btn('当前 · '+esc(p.name)+'　切换',"openPanel('成员')")+'　行动 '+p.left+'/3'+career()
  if(k==='产业')body='由 '+esc(p.name)+' 操作 · 行动 '+p.left+'/3'+market()+btn('查看账房',"openPanel('账房')")
- if(k==='账房')body=(Number.isFinite(s.lastNet)?'<p>上年实际结余 '+s.lastNet+' 两 · 日常开支 '+s.lastCost+' 两</p>':'')+Object.values(l).map((v,i)=>'<div class="between entry">'+['家主年薪','其余成员收入及补助','家庭开支','租金与股息','企业盈亏','税款','预计年结余'][i]+'<b>'+([2,5].includes(i)?'−':'')+v+' 两</b></div>').join('')+'<hr>'+billTable()
+ if(k==='账房')body=(Number.isFinite(s.lastNet)?'<p>上年实际结余 '+s.lastNet+' 两 · 日常开支 '+s.lastCost+' 两 · 育儿补贴 '+(s.lastPaid||0)+' 两</p>':'')+Object.values(l).map((v,i)=>'<div class="between entry">'+['家主年薪','其余成员收入及补助','家庭开支','租金与股息','企业盈亏','税款','父母补贴育儿费','预计年结余'][i]+'<b>'+([2,5].includes(i)?'−':'')+v+' 两</b></div>').join('')+'<hr>'+billTable()
  if(k==='家族概况')body='<small>'+paths[s.path||0]+'</small><h3>'+rank()+' · 声望 '+s.rep+'</h3>家主 '+esc(head().name)+' · 在世 '+alive().length+' 人<p>净值 '+wealth()+' 两 · 传承 '+head().gen+' 代</p><p>点击头像查看或指定唯一主角。其他人自动求学、转职和婚育。无遗嘱时嫡长子优先，现金扣税 8%。</p>'+willButton()+btn('查看家主','selectMember(s.head)')+' '+btn('时间设置',"openPanel('时间')")
  if(k==='时间')body=btn('音效 · '+(soundOn?'开':'关'),'soundSwitch()')+'<hr>'+eventSettings()+'<h3>时间流速</h3>每年一月重置行动并结算全家收支。<p>'+ (s.end?'已结束':btn('慢速','setSpeed(1500)')+btn('正常','setSpeed(850)')+btn('快速','setSpeed(180)'))+'</p>'
  if(k==='家族事件')body=historyBook()+s.queue.map(q=>'<p>'+q.year+' 年 · '+esc(q.text.split(' · ')[0])+' 待揭晓</p>').join('')+journal()
@@ -997,7 +1139,7 @@ document.addEventListener('click',e=>{
 function billTable(){
  const rows=homeMembers().map(p=>[p,expenses(p)])
  let sum=rows.reduce((n,[,b])=>n+b.total,0)
- return '<h3>每人年用 · '+rank()+' · '+sum+' 两</h3><small>衣食随年龄、阶层和地区变化，教育含在读及书籍费。年老或体弱另计医药。托管成员先缴纳生活费，直系家庭上交余薪 28%，其他人上交 7.5%。</small>'+rows.map(([p,b])=>'<div class="entry"><div class="between"><b>'+title(p)+'</b><em>−'+b.total+' 两</em></div><small>衣食 '+b.base+'　教育 '+b.edu+'　医药 '+b.health+'　供养 '+b.support+'</small><small>年薪 '+salary(p)+' · 入账 '+(p===head()?salary(p):remit(p))+'</small></div>').join('')+'<p>房租、利息与家业维护合计 '+(ledger().cost-sum)+' 两。每年一月结算上年收支。</p>'
+ return '<h3>每人年用 · '+rank()+' · '+sum+' 两</h3><small>衣食随年龄、阶层和地区变化，教育含在读及书籍费。年老或体弱另计医药。托管成员先缴纳生活费，直系家庭上交余薪 28%，其他人上交 7.5%。余款留作私房。父母用私房分担未成年子女约六成开销，另列为育儿补贴。</small>'+rows.map(([p,b])=>'<div class="entry"><div class="between"><b>'+title(p)+'</b><em>−'+b.total+' 两</em></div><small>衣食 '+b.base+'　教育 '+b.edu+'　医药 '+b.health+'　供养 '+b.support+'</small><small>年薪 '+salary(p)+' · 入账 '+(p===head()?salary(p):remit(p))+'</small></div>').join('')+'<p>房租、利息与家业维护合计 '+(ledger().cost-sum)+' 两。每年一月结算上年收支。</p>'
 }
 
 
@@ -1060,6 +1202,7 @@ function loadGame(raw){
  check(Array.isArray(x.people)&&x.people.length<=5000&&num(x.head,0,x.people.length-1))
  x.people.forEach((p,i)=>check(p.id===i&&typeof p.name==='string'&&num(p.sex,0,1)&&num(p.born,1800,x.year)&&num(p.died,0,x.year)&&num(p.hp,-100,100)&&num(p.gen,1,5000)&&num(p.xp)&&num(p.edu,0,6)&&num(p.job,0,5)&&arr(p.a,4,x.path?Number.MAX_SAFE_INTEGER:12)&&(p.parent===null||num(p.parent,0,i-1))&&(p.mate===null||num(p.mate,0,x.people.length-1))))
  const valid=e=>e&&Object.entries(e).every(([k,v])=>['cash','hp','rep','0','1','2','3'].includes(k)&&num(v,-1000,1000))
+ check(x.people.every(p=>(p.savings==null||num(p.savings,0,Number.MAX_SAFE_INTEGER))&&(p.diary==null||Array.isArray(p.diary)&&p.diary.length<=5&&p.diary.every(t=>typeof t==='string'))&&(p.goal==null||typeof p.goal==='string')))
  check(x.logs.every(a=>Array.isArray(a)&&num(a[0])&&typeof a[1]==='string')&&x.queue.every(q=>num(q.year)&&valid(q.e)&&typeof q.text==='string')&&x.recent.length<=12&&x.recent.every(i=>(num(i,0,43)||num(i,100,99+situations.length))))
  let e=x.event
  check(x.history==null||Object.entries(x.history).every(([id,v])=>historyDates.has(Number(id))&&String(Number(id))===id&&num(v,0,1)))
